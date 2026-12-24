@@ -1,0 +1,19 @@
+# Runtime database
+/admin/data/*.db
+/admin/data/*.db-*
+/data/*.db
+/data/*.db-*
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+
+# Local archives
+*.zip
+
+# OS files
+.DS_Store
+Thumbs.db

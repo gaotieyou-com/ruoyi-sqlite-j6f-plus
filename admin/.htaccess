@@ -1,0 +1,20 @@
+# ruoyi-sqlite 版 · Apache 配置（宝塔 PHP 站点默认生效，无需额外设置）
+Options -Indexes
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # 兼容 /api/xxx 形式的请求，转发到 api.php
+    RewriteRule ^api/(.+)$ api.php?r=$1 [QSA,L]
+</IfModule>
+
+# 禁止直接访问后端脚本与种子文件以外的敏感文件
+<FilesMatch "^(db\.py|server\.py|seed\.json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

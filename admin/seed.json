@@ -1,0 +1,3393 @@
+{
+  "config": [
+    {
+      "id": "1",
+      "title": "配置分组",
+      "type": "sys_config_group",
+      "style": "array",
+      "is_sys": "0",
+      "groups": "",
+      "value": "site:基本设置\r\nwx:微信设置\r\nsms:短信配置\r\nemail:邮箱配置\r\nmap:地图相关",
+      "extra": "",
+      "note": "系统配置的分组配置",
+      "listsort": "0",
+      "create_time": "2020-12-30 16:17:10",
+      "update_time": "2021-01-25 19:54:42"
+    },
+    {
+      "id": "2",
+      "title": "系统名称",
+      "type": "sys_config_sysname",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "site",
+      "value": "ruoyi-sqlite",
+      "extra": "",
+      "note": "系统后台显示的名称",
+      "listsort": "0",
+      "create_time": "2020-12-31 14:01:18",
+      "update_time": "2021-01-12 00:02:59"
+    },
+    {
+      "id": "3",
+      "title": "演示模式",
+      "type": "sys_config_demo",
+      "style": "select",
+      "is_sys": "0",
+      "groups": "site",
+      "value": "1",
+      "extra": "1:开启\r\n0:关闭",
+      "note": "开启后，除超管外不可进行非查询操作",
+      "listsort": "0",
+      "create_time": "2021-01-08 05:58:25",
+      "update_time": "2021-01-12 00:02:59"
+    },
+    {
+      "id": "4",
+      "title": "阿里accessKeyId",
+      "type": "sms_ali_key",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "sms",
+      "value": "",
+      "extra": "",
+      "note": "阿里短信-AccessKey ID",
+      "listsort": "0",
+      "create_time": "2021-01-11 19:26:13",
+      "update_time": "2021-01-11 23:45:06"
+    },
+    {
+      "id": "5",
+      "title": "阿里accessSecret",
+      "type": "sms_ali_secret",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "sms",
+      "value": "",
+      "extra": "",
+      "note": "阿里短信-AccessKey Secret",
+      "listsort": "1",
+      "create_time": "2021-01-11 19:26:45",
+      "update_time": "2021-01-11 23:45:06"
+    },
+    {
+      "id": "6",
+      "title": "阿里signName",
+      "type": "sms_ali_signname",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "sms",
+      "value": "",
+      "extra": "",
+      "note": "阿里短信-签名",
+      "listsort": "2",
+      "create_time": "2021-01-11 19:27:53",
+      "update_time": "2021-01-11 23:45:06"
+    },
+    {
+      "id": "7",
+      "title": "阿里tempId",
+      "type": "sms_ali_temp",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "sms",
+      "value": "",
+      "extra": "",
+      "note": "阿里短信-tempId模板",
+      "listsort": "3",
+      "create_time": "2021-01-11 19:30:21",
+      "update_time": "2021-01-11 23:45:06"
+    },
+    {
+      "id": "8",
+      "title": "聚合appkey",
+      "type": "sms_juhe_appkey",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "sms",
+      "value": "",
+      "extra": "",
+      "note": "聚合短信-APPKEY",
+      "listsort": "10",
+      "create_time": "2021-01-11 19:33:27",
+      "update_time": "2021-01-11 23:45:06"
+    },
+    {
+      "id": "9",
+      "title": "聚合tempId",
+      "type": "sms_juhe_temp",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "sms",
+      "value": "",
+      "extra": "",
+      "note": "聚合短信-TPLID模板",
+      "listsort": "11",
+      "create_time": "2021-01-11 19:34:26",
+      "update_time": "2021-01-11 23:45:06"
+    },
+    {
+      "id": "10",
+      "title": "公众号appid",
+      "type": "wechat_appid",
+      "style": "text",
+      "is_sys": "0",
+      "groups": "wx",
+      "value": "wx2ba634598c7df708",
+      "extra": "",
+      "note": "微信公众号的AppId",
+      "listsort": "0",
+      "create_time": "2021-01-12 11:05:50",
+      "update_time": "2021-03-12 15:58:28"
+    }
+  ],
+  "dict": [
+    {
+      "id": "1",
+      "name": "通知类型",
+      "type": "sys_notice_type",
+      "status": "1",
+      "listsort": "0",
+      "create_time": "2020-12-30 14:32:58",
+      "update_time": "2020-12-30 14:32:58",
+      "note": "通知公告类型列表"
+    },
+    {
+      "id": "2",
+      "name": "跳转类型",
+      "type": "sys_redtype_type",
+      "status": "1",
+      "listsort": "1",
+      "create_time": "2021-01-04 06:12:22",
+      "update_time": "2021-01-04 06:12:22",
+      "note": "跳转管理中的跳转类型"
+    }
+  ],
+  "redtype": [
+    {
+      "id": "1",
+      "title": "通知公告",
+      "type": "notice",
+      "list_url": "",
+      "info_url": "",
+      "status": "1",
+      "note": "通知公告模块",
+      "create_time": "2021-01-04 07:34:32",
+      "update_time": "2021-01-04 07:48:51"
+    },
+    {
+      "id": "2",
+      "title": "个人中心",
+      "type": "ucenter",
+      "list_url": "",
+      "info_url": "",
+      "status": "1",
+      "note": "",
+      "create_time": "2021-01-08 06:39:27",
+      "update_time": "2021-01-08 06:50:44"
+    }
+  ],
+  "adposition": [
+    {
+      "id": "1",
+      "type": "web_index_banner",
+      "title": "首页banner图片",
+      "note": "宽高为1920*400像素",
+      "width": "0",
+      "height": "0",
+      "create_time": "",
+      "update_time": "2021-01-08 06:02:11"
+    }
+  ],
+  "notice": [
+    {
+      "id": "1",
+      "title": "【公告】： ruoyi-sqlite新版本发布啦",
+      "type": "2",
+      "content": "<p>新版本内容</p><p><br></p><p>新版本内容</p><p>新版本内容</p><p>新版本内容<br></p>",
+      "textarea": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-01 15:57:03"
+    },
+    {
+      "id": "2",
+      "title": "【通知】：ruoyi-sqlite系统凌晨维护",
+      "type": "1",
+      "content": "<font color=\"#0000ff\">维护内容</font>",
+      "textarea": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-01 15:57:22"
+    }
+  ],
+  "adlist": [
+    {
+      "id": "2",
+      "title": "测试大苏打大苏打",
+      "adtype": "web_index_banner",
+      "redtype": "func",
+      "redfunc": "notice",
+      "redinfo": "",
+      "listsort": "1",
+      "status": "1",
+      "text_text": "asdsadasd",
+      "text_rich": "<p><img src=\"http://admin.b5laravelcmf.j6f.cn/uploads/editor/2021/02/02/e3a0d1adbcdb1d42589d6d52df5f65e0.jpg\" data-filename=\"timg.jpg\" style=\"width: 341px;\"><br></p><p><br></p><p><br></p><p></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p>asdasdsadasd</p><p>asdasdasdasd</p>",
+      "imglist": "/uploads/adlist/2021/01/08/6b8984a88347c29f97563853c47985f8.jpg,/uploads/adlist/2021/02/02/cdf792eb290eabcb47c5e9d27b01b5d5.jpg",
+      "create_time": "2021-01-05 03:33:07",
+      "update_time": "2021-02-02 21:52:33"
+    }
+  ],
+  "admin": [
+    {
+      "id": "1",
+      "username": "admin",
+      "realname": "超管",
+      "status": "1",
+      "note": "超级管理员",
+      "create_time": "2020-12-24 10:50:56",
+      "update_time": "2021-03-09 09:46:46",
+      "last_time": "",
+      "last_ip": "",
+      "structid": "",
+      "structname": "",
+      "roleid": "",
+      "rolename": ""
+    },
+    {
+      "id": "2",
+      "username": "ceshi",
+      "realname": "测试1111",
+      "status": "1",
+      "note": "测试账号",
+      "create_time": "2020-12-24 13:14:57",
+      "update_time": "2021-01-16 11:13:36",
+      "last_time": "",
+      "last_ip": "",
+      "structid": "103,105",
+      "structname": "研发部门,测试部门",
+      "roleid": "2",
+      "rolename": "普通用户"
+    }
+  ],
+  "role": [
+    {
+      "id": "1",
+      "name": "超管",
+      "rolekey": "administrator",
+      "listsort": "0",
+      "status": "1",
+      "create_time": "2020-12-28 07:42:31",
+      "update_time": "2020-12-28 07:42:31",
+      "note": "超级管理员"
+    },
+    {
+      "id": "2",
+      "name": "普通用户",
+      "rolekey": "common",
+      "listsort": "1",
+      "status": "1",
+      "create_time": "2021-01-15 10:58:24",
+      "update_time": "2021-01-15 10:58:24",
+      "note": ""
+    }
+  ],
+  "struct": [
+    {
+      "id": "100",
+      "name": "冰舞科技",
+      "parent_id": "0",
+      "levels": "0",
+      "listsort": "0",
+      "leader": "冰舞",
+      "phone": "15888888888",
+      "note": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-08 11:06:15"
+    },
+    {
+      "id": "101",
+      "name": "北京总公司",
+      "parent_id": "100",
+      "levels": "0,100",
+      "listsort": "1",
+      "leader": "冰舞",
+      "phone": "18888888888",
+      "note": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-08 11:06:04"
+    },
+    {
+      "id": "103",
+      "name": "研发部门",
+      "parent_id": "101",
+      "levels": "0,100,101",
+      "listsort": "1",
+      "leader": "冰舞",
+      "phone": "15888888888",
+      "note": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-08 11:06:29"
+    },
+    {
+      "id": "104",
+      "name": "市场部门",
+      "parent_id": "101",
+      "levels": "0,100,101",
+      "listsort": "2",
+      "leader": "冰舞",
+      "phone": "15888888888",
+      "note": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-08 11:06:33"
+    },
+    {
+      "id": "105",
+      "name": "测试部门",
+      "parent_id": "101",
+      "levels": "0,100,101",
+      "listsort": "3",
+      "leader": "冰舞",
+      "phone": "15888888888",
+      "note": "",
+      "status": "1",
+      "create_time": "2020-12-24 11:33:42",
+      "update_time": "2021-01-16 11:14:11"
+    },
+    {
+      "id": "110",
+      "name": "山东分公司",
+      "parent_id": "100",
+      "levels": "0,100",
+      "listsort": "2",
+      "leader": "冰舞",
+      "phone": "1888888",
+      "note": "",
+      "status": "1",
+      "create_time": "2021-01-08 11:11:33",
+      "update_time": "2021-01-08 11:11:33"
+    },
+    {
+      "id": "111",
+      "name": "销售部门",
+      "parent_id": "110",
+      "levels": "0,100,110",
+      "listsort": "1",
+      "leader": "",
+      "phone": "",
+      "note": "",
+      "status": "1",
+      "create_time": "2021-01-08 11:11:48",
+      "update_time": "2021-01-08 11:11:48"
+    }
+  ],
+  "menu": [
+    {
+      "id": "1",
+      "name": "系统管理",
+      "parent_id": "0",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "M",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "",
+      "icon": "fa fa-cog",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "系统管理"
+    },
+    {
+      "id": "2",
+      "name": "权限管理",
+      "parent_id": "0",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "M",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "",
+      "icon": "fa fa-id-card-o",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "权限管理"
+    },
+    {
+      "id": "3",
+      "name": "网站管理",
+      "parent_id": "0",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "M",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "",
+      "icon": "fa fa-globe",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-03-02 20:59:20",
+      "note": "内容管理"
+    },
+    {
+      "id": "4",
+      "name": "微信应用",
+      "parent_id": "0",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "M",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "",
+      "icon": "fa fa-weixin",
+      "create_time": "2021-01-25 10:23:01",
+      "update_time": "2021-01-25 16:25:46",
+      "note": ""
+    },
+    {
+      "id": "90",
+      "name": "官方网站",
+      "parent_id": "0",
+      "listsort": "99",
+      "url": "http://www.j6f.cn",
+      "target": "1",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "",
+      "icon": "fa fa-send",
+      "create_time": "2021-01-05 12:05:30",
+      "update_time": "2021-01-05 12:09:03",
+      "note": "官方网站"
+    },
+    {
+      "id": "10505",
+      "name": "网站设置",
+      "parent_id": "1",
+      "listsort": "0",
+      "url": "/admin/config/site",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:config:site",
+      "icon": "fa fa-object-group",
+      "create_time": "2021-01-11 22:17:31",
+      "update_time": "2021-01-11 22:39:46",
+      "note": ""
+    },
+    {
+      "id": "105",
+      "name": "参数配置",
+      "parent_id": "1",
+      "listsort": "1",
+      "url": "/admin/config/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:config:index",
+      "icon": "fa fa-sliders",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 12:20:56",
+      "note": "参数配置"
+    },
+    {
+      "id": "106",
+      "name": "字典管理",
+      "parent_id": "1",
+      "listsort": "2",
+      "url": "/admin/dict/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dict:index",
+      "icon": "fa fa-file-code-o",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:01:47",
+      "note": "字典管理"
+    },
+    {
+      "id": "108",
+      "name": "跳转模块",
+      "parent_id": "1",
+      "listsort": "3",
+      "url": "/admin/redtype/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:redtype:index",
+      "icon": "fa fa-code-fork",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-04 08:12:28",
+      "note": "跳转模块"
+    },
+    {
+      "id": "109",
+      "name": "推荐位置",
+      "parent_id": "1",
+      "listsort": "4",
+      "url": "/admin/adposition/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adposition:index",
+      "icon": "fa fa-file-zip-o",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-03-02 21:13:14",
+      "note": "推荐位置"
+    },
+    {
+      "id": "117",
+      "name": "清除缓存",
+      "parent_id": "1",
+      "listsort": "8",
+      "url": "/admin/admin/allcache",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:admin:allcache",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "107",
+      "name": "通知公告",
+      "parent_id": "1",
+      "listsort": "10",
+      "url": "/admin/notice/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:notice:index",
+      "icon": "fa fa-bullhorn",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-03-02 20:58:40",
+      "note": "通知公告"
+    },
+    {
+      "id": "110",
+      "name": "推荐信息",
+      "parent_id": "1",
+      "listsort": "11",
+      "url": "/admin/adlist/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adlist:index",
+      "icon": "fa fa-sun-o",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-03-02 21:13:40",
+      "note": "推荐信息"
+    },
+    {
+      "id": "100",
+      "name": "人员管理",
+      "parent_id": "2",
+      "listsort": "1",
+      "url": "/admin/admin/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:admin:index",
+      "icon": "fa fa-user-o",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "人员管理"
+    },
+    {
+      "id": "101",
+      "name": "角色管理",
+      "parent_id": "2",
+      "listsort": "2",
+      "url": "/admin/role/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:role:index",
+      "icon": "fa fa-address-book-o",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "角色管理"
+    },
+    {
+      "id": "102",
+      "name": "组织架构",
+      "parent_id": "2",
+      "listsort": "3",
+      "url": "/admin/struct/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:struct:index",
+      "icon": "fa fa-sitemap",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "组织架构"
+    },
+    {
+      "id": "103",
+      "name": "菜单管理",
+      "parent_id": "2",
+      "listsort": "4",
+      "url": "/admin/menu/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:menu:index",
+      "icon": "fa fa-server",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "菜单管理"
+    },
+    {
+      "id": "104",
+      "name": "登录日志",
+      "parent_id": "2",
+      "listsort": "5",
+      "url": "/admin/loginlog/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:loginlog:index",
+      "icon": "fa fa-paw",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 12:54:43",
+      "note": "登录日志"
+    },
+    {
+      "id": "114",
+      "name": "内容信息",
+      "parent_id": "3",
+      "listsort": "0",
+      "url": "/admin/weblist/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:weblist:index",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "115",
+      "name": "广告信息",
+      "parent_id": "3",
+      "listsort": "1",
+      "url": "/admin/webad/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webad:index",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-04 16:29:21",
+      "note": ""
+    },
+    {
+      "id": "112",
+      "name": "站点管理",
+      "parent_id": "3",
+      "listsort": "2",
+      "url": "/admin/website/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:website:index",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:10:06",
+      "note": ""
+    },
+    {
+      "id": "113",
+      "name": "栏目菜单",
+      "parent_id": "3",
+      "listsort": "3",
+      "url": "/admin/webcat/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webcat:index",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-17 13:57:10",
+      "note": ""
+    },
+    {
+      "id": "116",
+      "name": "广告位置",
+      "parent_id": "3",
+      "listsort": "4",
+      "url": "/admin/webpos/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webpos:index",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:21:29",
+      "note": ""
+    },
+    {
+      "id": "118",
+      "name": "现场抽奖",
+      "parent_id": "4",
+      "listsort": "0",
+      "url": "/admin/wall/index",
+      "target": "0",
+      "type": "C",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wall:index",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "111",
+      "name": "预约报名",
+      "parent_id": "4",
+      "listsort": "1",
+      "url": "/admin/mapply/index",
+      "target": "0",
+      "type": "C",
+      "status": "0",
+      "is_refresh": "0",
+      "perms": "admin:mapply:index",
+      "icon": "",
+      "create_time": "2021-01-25 10:25:09",
+      "update_time": "2021-03-09 09:52:25",
+      "note": ""
+    },
+    {
+      "id": "10000",
+      "name": "用户新增",
+      "parent_id": "100",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:admin:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "用户新增"
+    },
+    {
+      "id": "10001",
+      "name": "用户修改",
+      "parent_id": "100",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:admin:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "用户修改"
+    },
+    {
+      "id": "10002",
+      "name": "用户删除",
+      "parent_id": "100",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:admin:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "用户删除"
+    },
+    {
+      "id": "10004",
+      "name": "用户状态",
+      "parent_id": "100",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:admin:setstatus",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-08 10:47:09",
+      "note": "用户状态"
+    },
+    {
+      "id": "10100",
+      "name": "角色新增",
+      "parent_id": "101",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:role:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "角色新增"
+    },
+    {
+      "id": "10101",
+      "name": "角色修改",
+      "parent_id": "101",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:role:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "角色修改"
+    },
+    {
+      "id": "10102",
+      "name": "角色删除",
+      "parent_id": "101",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:role:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "角色删除"
+    },
+    {
+      "id": "10104",
+      "name": "角色状态",
+      "parent_id": "101",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:role:setstatus",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-08 10:47:31",
+      "note": "角色状态"
+    },
+    {
+      "id": "10105",
+      "name": "菜单授权",
+      "parent_id": "101",
+      "listsort": "10",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:role:auth",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 13:32:41",
+      "note": "菜单授权"
+    },
+    {
+      "id": "10110",
+      "name": "角色人员",
+      "parent_id": "101",
+      "listsort": "11",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adminrole:index",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 13:33:15",
+      "note": "角色人员"
+    },
+    {
+      "id": "10111",
+      "name": "取消角色人员",
+      "parent_id": "101",
+      "listsort": "12",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adminrole:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 15:36:14",
+      "note": "取消角色人员"
+    },
+    {
+      "id": "10112",
+      "name": "添加角色人员",
+      "parent_id": "101",
+      "listsort": "13",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adminrole:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 15:36:14",
+      "note": "添加角色人员"
+    },
+    {
+      "id": "10200",
+      "name": "组织新增",
+      "parent_id": "102",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:struct:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "组织新增"
+    },
+    {
+      "id": "10201",
+      "name": "组织修改",
+      "parent_id": "102",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:struct:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "组织修改"
+    },
+    {
+      "id": "10202",
+      "name": "组织删除",
+      "parent_id": "102",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:struct:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "组织删除"
+    },
+    {
+      "id": "10300",
+      "name": "菜单新增",
+      "parent_id": "103",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:menu:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "菜单新增"
+    },
+    {
+      "id": "10301",
+      "name": "菜单修改",
+      "parent_id": "103",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:menu:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "菜单修改"
+    },
+    {
+      "id": "10302",
+      "name": "菜单删除",
+      "parent_id": "103",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:menu:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "菜单删除"
+    },
+    {
+      "id": "10400",
+      "name": "日志删除",
+      "parent_id": "104",
+      "listsort": "0",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:loginlog:drop",
+      "icon": "",
+      "create_time": "2021-01-07 13:03:15",
+      "update_time": "2021-01-07 13:03:15",
+      "note": "日志删除"
+    },
+    {
+      "id": "10401",
+      "name": "日志清空",
+      "parent_id": "104",
+      "listsort": "0",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:loginlog:trash",
+      "icon": "",
+      "create_time": "2021-01-07 13:04:06",
+      "update_time": "2021-01-07 13:04:06",
+      "note": "日志清空"
+    },
+    {
+      "id": "10500",
+      "name": "参数新增",
+      "parent_id": "105",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:config:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:00:02",
+      "note": "参数新增"
+    },
+    {
+      "id": "10501",
+      "name": "参数修改",
+      "parent_id": "105",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:config:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:00:25",
+      "note": "参数修改"
+    },
+    {
+      "id": "10502",
+      "name": "参数删除",
+      "parent_id": "105",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:config:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:00:59",
+      "note": "参数删除"
+    },
+    {
+      "id": "10504",
+      "name": "清除缓存",
+      "parent_id": "105",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:config:delcache",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-08 10:46:47",
+      "note": "清除缓存"
+    },
+    {
+      "id": "10600",
+      "name": "字典新增",
+      "parent_id": "106",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dict:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:02:13",
+      "note": "字典新增"
+    },
+    {
+      "id": "10601",
+      "name": "字典修改",
+      "parent_id": "106",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dict:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:02:32",
+      "note": "字典修改"
+    },
+    {
+      "id": "10602",
+      "name": "字典删除",
+      "parent_id": "106",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dict:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-05 06:02:53",
+      "note": "字典删除"
+    },
+    {
+      "id": "10603",
+      "name": "清除缓存",
+      "parent_id": "106",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dict:delcache",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 15:27:19",
+      "note": "清除缓存"
+    },
+    {
+      "id": "10610",
+      "name": "数据列表",
+      "parent_id": "106",
+      "listsort": "10",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dictdata:index",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "数据列表"
+    },
+    {
+      "id": "10611",
+      "name": "数据新增",
+      "parent_id": "106",
+      "listsort": "11",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dictdata:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "数据新增"
+    },
+    {
+      "id": "10612",
+      "name": "数据修改",
+      "parent_id": "106",
+      "listsort": "12",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dictdata:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "数据修改"
+    },
+    {
+      "id": "10613",
+      "name": "数据删除",
+      "parent_id": "106",
+      "listsort": "13",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:dictdata:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "数据删除"
+    },
+    {
+      "id": "10700",
+      "name": "公告新增",
+      "parent_id": "107",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:notice:add",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "公告新增"
+    },
+    {
+      "id": "10701",
+      "name": "公告修改",
+      "parent_id": "107",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:notice:edit",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "公告修改"
+    },
+    {
+      "id": "10702",
+      "name": "公告删除",
+      "parent_id": "107",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:notice:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-03 07:25:11",
+      "note": "公告删除"
+    },
+    {
+      "id": "10800",
+      "name": "跳转新增",
+      "parent_id": "108",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:redtype:add",
+      "icon": "",
+      "create_time": "2021-01-08 07:29:26",
+      "update_time": "2021-01-08 07:29:26",
+      "note": "跳转新增"
+    },
+    {
+      "id": "10801",
+      "name": "跳转编辑",
+      "parent_id": "108",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:redtype:edit",
+      "icon": "",
+      "create_time": "2021-01-08 07:29:26",
+      "update_time": "2021-01-08 07:29:26",
+      "note": "跳转编辑"
+    },
+    {
+      "id": "10802",
+      "name": "跳转删除",
+      "parent_id": "108",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:redtype:drop",
+      "icon": "",
+      "create_time": "2021-01-08 07:29:26",
+      "update_time": "2021-01-08 07:29:26",
+      "note": "跳转删除"
+    },
+    {
+      "id": "10803",
+      "name": "清除缓存",
+      "parent_id": "108",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:redtype:delcache",
+      "icon": "",
+      "create_time": "2021-01-08 07:29:26",
+      "update_time": "2021-01-08 07:29:26",
+      "note": "清除缓存"
+    },
+    {
+      "id": "10900",
+      "name": "位置新增",
+      "parent_id": "109",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adposition:add",
+      "icon": "",
+      "create_time": "2021-01-07 15:36:14",
+      "update_time": "2021-01-07 15:36:14",
+      "note": "位置新增"
+    },
+    {
+      "id": "10901",
+      "name": "位置编辑",
+      "parent_id": "109",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adposition:edit",
+      "icon": "",
+      "create_time": "2021-01-07 15:37:56",
+      "update_time": "2021-01-07 15:37:56",
+      "note": "位置编辑"
+    },
+    {
+      "id": "10902",
+      "name": "位置删除",
+      "parent_id": "109",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adposition:drop",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 15:36:14",
+      "note": "位置删除"
+    },
+    {
+      "id": "10903",
+      "name": "清除缓存",
+      "parent_id": "109",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adposition:delcache",
+      "icon": "",
+      "create_time": "2021-01-03 07:25:11",
+      "update_time": "2021-01-07 15:36:14",
+      "note": "清除缓存"
+    },
+    {
+      "id": "11000",
+      "name": "信息新增",
+      "parent_id": "110",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adlist:add",
+      "icon": "",
+      "create_time": "2021-01-08 07:26:14",
+      "update_time": "2021-01-08 07:26:14",
+      "note": "信息新增"
+    },
+    {
+      "id": "11001",
+      "name": "信息编辑",
+      "parent_id": "110",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adlist:edit",
+      "icon": "",
+      "create_time": "2021-01-08 07:26:14",
+      "update_time": "2021-01-08 07:26:14",
+      "note": "信息编辑"
+    },
+    {
+      "id": "11002",
+      "name": "信息删除",
+      "parent_id": "110",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adlist:drop",
+      "icon": "",
+      "create_time": "2021-01-08 07:26:14",
+      "update_time": "2021-01-08 07:26:14",
+      "note": "信息删除"
+    },
+    {
+      "id": "11003",
+      "name": "清除缓存",
+      "parent_id": "110",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:adlist:delcache",
+      "icon": "",
+      "create_time": "2021-01-08 07:26:14",
+      "update_time": "2021-01-08 07:26:14",
+      "note": "清除缓存"
+    },
+    {
+      "id": "11101",
+      "name": "添加预约",
+      "parent_id": "111",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:mapply:add",
+      "icon": "",
+      "create_time": "2021-01-25 10:26:18",
+      "update_time": "2021-01-25 10:27:12",
+      "note": ""
+    },
+    {
+      "id": "11102",
+      "name": "编辑预约",
+      "parent_id": "111",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:mapply:edit",
+      "icon": "",
+      "create_time": "2021-01-25 10:27:00",
+      "update_time": "2021-01-25 10:27:19",
+      "note": ""
+    },
+    {
+      "id": "11103",
+      "name": "删除预约",
+      "parent_id": "111",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:mapply:drop",
+      "icon": "",
+      "create_time": "2021-01-25 10:27:45",
+      "update_time": "2021-01-25 10:27:45",
+      "note": ""
+    },
+    {
+      "id": "11201",
+      "name": "添加站点",
+      "parent_id": "112",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:website:add",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11202",
+      "name": "编辑站点",
+      "parent_id": "112",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:website:edit",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11203",
+      "name": "删除站点",
+      "parent_id": "112",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:website:drop",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11204",
+      "name": "清除缓存",
+      "parent_id": "112",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:website:delcache",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11301",
+      "name": "添加站点分类",
+      "parent_id": "113",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webcat:add",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11302",
+      "name": "编辑站点分类",
+      "parent_id": "113",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webcat:edit",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11303",
+      "name": "删除站点分类",
+      "parent_id": "113",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webcat:drop",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11304",
+      "name": "清除站点分类缓存",
+      "parent_id": "113",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webcat:delcache",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11401",
+      "name": "添加信息",
+      "parent_id": "114",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:weblist:add",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11402",
+      "name": "编辑信息",
+      "parent_id": "114",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:weblist:edit",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11403",
+      "name": "删除信息",
+      "parent_id": "114",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:weblist:drop",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11501",
+      "name": "添加广告",
+      "parent_id": "115",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webad:add",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11502",
+      "name": "编辑广告",
+      "parent_id": "115",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webad:edit",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11503",
+      "name": "删除广告",
+      "parent_id": "115",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webad:drop",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11504",
+      "name": "清除广告缓存",
+      "parent_id": "115",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webad:delcache",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11601",
+      "name": "添加位置",
+      "parent_id": "116",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webpos:add",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11602",
+      "name": "编辑位置",
+      "parent_id": "116",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webpos:edit",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11603",
+      "name": "删除位置",
+      "parent_id": "116",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webpos:drop",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11604",
+      "name": "清除位置缓存",
+      "parent_id": "116",
+      "listsort": "4",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:webpos:delcache",
+      "icon": "",
+      "create_time": "2021-03-02 21:00:24",
+      "update_time": "2021-03-02 21:00:24",
+      "note": ""
+    },
+    {
+      "id": "11801",
+      "name": "添加活动",
+      "parent_id": "118",
+      "listsort": "1",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wall:add",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11802",
+      "name": "编辑活动",
+      "parent_id": "118",
+      "listsort": "2",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wall:edit",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11803",
+      "name": "活动初始化",
+      "parent_id": "118",
+      "listsort": "3",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wall:initdata",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11805",
+      "name": "奖品列表",
+      "parent_id": "118",
+      "listsort": "5",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprize:index",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11806",
+      "name": "添加奖品",
+      "parent_id": "118",
+      "listsort": "6",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprize:add",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11807",
+      "name": "编辑奖品",
+      "parent_id": "118",
+      "listsort": "7",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprize:edit",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11808",
+      "name": "删除奖品",
+      "parent_id": "118",
+      "listsort": "8",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprize:drop",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11809",
+      "name": "签到列表",
+      "parent_id": "118",
+      "listsort": "9",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallusers:index",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11810",
+      "name": "添加会员",
+      "parent_id": "118",
+      "listsort": "10",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallusers:add",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11815",
+      "name": "删除会员",
+      "parent_id": "118",
+      "listsort": "10",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallusers:drop",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11816",
+      "name": "会员状态",
+      "parent_id": "118",
+      "listsort": "10",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallusers:setstatus",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11811",
+      "name": "日程列表",
+      "parent_id": "118",
+      "listsort": "11",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprocess:index",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11812",
+      "name": "添加日程",
+      "parent_id": "118",
+      "listsort": "12",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprocess:add",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11813",
+      "name": "编辑日程",
+      "parent_id": "118",
+      "listsort": "13",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprocess:edit",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11814",
+      "name": "删除日程",
+      "parent_id": "118",
+      "listsort": "14",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprocess:drop",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11817",
+      "name": "中奖列表",
+      "parent_id": "118",
+      "listsort": "20",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprizeusers:index",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11818",
+      "name": "删除中奖",
+      "parent_id": "118",
+      "listsort": "21",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprizeusers:drop",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    },
+    {
+      "id": "11819",
+      "name": "中奖领取",
+      "parent_id": "118",
+      "listsort": "22",
+      "url": "",
+      "target": "0",
+      "type": "F",
+      "status": "1",
+      "is_refresh": "0",
+      "perms": "admin:wallprizeusers:setstatus",
+      "icon": "",
+      "create_time": "2021-03-09 09:54:45",
+      "update_time": "2021-03-09 09:54:45",
+      "note": ""
+    }
+  ],
+  "loginlog": [
+    {
+      "id": "29222",
+      "login_name": "ceshi",
+      "ipaddr": "111.55.154.246",
+      "login_location": "山西省",
+      "browser": " ",
+      "os": " ",
+      "net": "移动",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-24 11:01:52"
+    },
+    {
+      "id": "29221",
+      "login_name": "ceshi",
+      "ipaddr": "111.55.154.246",
+      "login_location": "山西省",
+      "browser": " ",
+      "os": " ",
+      "net": "移动",
+      "status": "0",
+      "msg": "验证码错误",
+      "login_time": "2026-12-24 11:00:50"
+    },
+    {
+      "id": "29220",
+      "login_name": "ceshi",
+      "ipaddr": "111.55.154.246",
+      "login_location": "山西省",
+      "browser": "Chrome 147.0.0.0",
+      "os": "Windows 10.0",
+      "net": "移动",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-24 10:09:05"
+    },
+    {
+      "id": "29219",
+      "login_name": "ceshi",
+      "ipaddr": "39.144.38.211",
+      "login_location": "中国",
+      "browser": "Chrome 138.0.0.0",
+      "os": "Windows 10.0",
+      "net": "移动",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-23 13:26:00"
+    },
+    {
+      "id": "29218",
+      "login_name": "ceshi",
+      "ipaddr": "223.104.34.96",
+      "login_location": "安徽省合肥市",
+      "browser": "Chrome 138.0.0.0",
+      "os": "Windows 10.0",
+      "net": "移动",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-23 11:17:04"
+    },
+    {
+      "id": "29217",
+      "login_name": "ceshi",
+      "ipaddr": "1.180.90.62",
+      "login_location": "内蒙古省鄂尔多斯市",
+      "browser": "Chrome 132.0.0.0",
+      "os": "Windows 10.0",
+      "net": "电信",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-23 10:20:03"
+    },
+    {
+      "id": "29216",
+      "login_name": "ceshi",
+      "ipaddr": "113.249.17.246",
+      "login_location": "重庆市",
+      "browser": "Chrome 143.0.0.0",
+      "os": "Windows 10.0",
+      "net": "电信",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-22 15:56:22"
+    },
+    {
+      "id": "29215",
+      "login_name": "ceshi",
+      "ipaddr": "183.164.109.226",
+      "login_location": "安徽省马鞍山市",
+      "browser": "Chrome 158.0.0.0",
+      "os": "Windows 10.0",
+      "net": "电信",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-22 15:07:59"
+    },
+    {
+      "id": "29214",
+      "login_name": "ceshi",
+      "ipaddr": "183.164.109.226",
+      "login_location": "安徽省马鞍山市",
+      "browser": "Chrome 158.0.0.0",
+      "os": "Windows 10.0",
+      "net": "电信",
+      "status": "0",
+      "msg": "验证码错误",
+      "login_time": "2026-12-22 15:07:47"
+    },
+    {
+      "id": "29213",
+      "login_name": "ceshi",
+      "ipaddr": "61.149.15.17",
+      "login_location": "北京市朝阳区",
+      "browser": "Edge 159.0.0.0",
+      "os": "Windows 10.0",
+      "net": "联通",
+      "status": "1",
+      "msg": "登陆成功",
+      "login_time": "2026-12-21 17:50:28"
+    }
+  ],
+  "weblist": [
+    {
+      "id": "3",
+      "title": "PE穿线管",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "/uploads/weblist/2021/03/05/6b1c444d414becb88d5875b34447cb24.jpg",
+      "catid": "5",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-01 16:34:53",
+      "update_time": "2021-03-05 11:39:17",
+      "subtime": "2021-03-05 11:38:02",
+      "catid_name": ""
+    },
+    {
+      "id": "4",
+      "title": "全市民营经济统战工作会议召开",
+      "remark": "3月4日上午，全市民营经济统战工作会议召开。市委书记王安德出席会议并讲话，市委副书记、市长孟庆斌主持。",
+      "status": "1",
+      "author": "临沂日报",
+      "froms": "临沂日报",
+      "thumbimg": "/uploads/weblist/2021/03/05/50a2e7b0d034aa665eb104a565bfa8e2.jpg",
+      "catid": "7",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-03 14:21:00",
+      "update_time": "2021-03-05 14:24:35",
+      "subtime": "2021-03-05 14:24:31",
+      "catid_name": ""
+    },
+    {
+      "id": "5",
+      "title": "企业简介",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "",
+      "catid": "1",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-04 17:34:50",
+      "update_time": "2021-03-05 13:45:02",
+      "subtime": "2021-03-05 13:44:57",
+      "catid_name": ""
+    },
+    {
+      "id": "7",
+      "title": "PVC-M给水管",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "/uploads/weblist/2021/03/05/ca174243017980aff0e5057b0e62326a.jpg",
+      "catid": "9",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 11:32:01",
+      "update_time": "2021-03-05 11:32:01",
+      "subtime": "2021-03-05 11:26:49",
+      "catid_name": ""
+    },
+    {
+      "id": "8",
+      "title": "PVC-U给水管",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "/uploads/weblist/2021/03/05/b492a9964eef0b249eb8bf40518f63ee.jpg",
+      "catid": "9",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 11:34:51",
+      "update_time": "2021-03-05 11:34:51",
+      "subtime": "2021-03-05 11:32:48",
+      "catid_name": ""
+    },
+    {
+      "id": "9",
+      "title": "PVC雨水管道",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "/uploads/weblist/2021/03/05/4a979db00e37757190a5ef25505e6032.jpg",
+      "catid": "9",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 11:36:06",
+      "update_time": "2021-03-05 11:36:06",
+      "subtime": "2021-03-05 11:35:34",
+      "catid_name": ""
+    },
+    {
+      "id": "10",
+      "title": "PE农田灌溉管",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "/uploads/weblist/2021/03/05/1725a2e8c1153283d96befd516dcf59c.jpg",
+      "catid": "5",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 11:42:27",
+      "update_time": "2021-03-05 11:42:27",
+      "subtime": "2021-03-05 11:40:32",
+      "catid_name": ""
+    },
+    {
+      "id": "11",
+      "title": "PE螺旋波纹管",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "/uploads/weblist/2021/03/05/924bcaa62f33f36c51143b3d8c7de62e.jpg",
+      "catid": "5",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 11:44:21",
+      "update_time": "2021-03-05 11:44:21",
+      "subtime": "2021-03-05 11:43:19",
+      "catid_name": ""
+    },
+    {
+      "id": "12",
+      "title": "联系我们",
+      "remark": "",
+      "status": "1",
+      "author": "",
+      "froms": "",
+      "thumbimg": "",
+      "catid": "3",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 13:43:31",
+      "update_time": "2021-03-05 13:50:46",
+      "subtime": "2021-03-05 13:50:34",
+      "catid_name": ""
+    },
+    {
+      "id": "13",
+      "title": "我市中小学、幼儿园如期开学   寒假，再见！新学期，你好!",
+      "remark": "安静了月余的校园，再现朗朗读书声。3月1日，临沂市中小学、幼儿园分批、错时错峰，如期开学，让校园重现往日生机。",
+      "status": "1",
+      "author": "沂蒙晚报",
+      "froms": "沂蒙晚报",
+      "thumbimg": "/uploads/weblist/2021/03/05/70db3bb4799fcce6ed970d773ba44d49.jpg",
+      "catid": "7",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 14:24:26",
+      "update_time": "2021-03-05 14:24:26",
+      "subtime": "2021-03-02 14:23:27",
+      "catid_name": ""
+    },
+    {
+      "id": "14",
+      "title": "舞狮闹新春",
+      "remark": "",
+      "status": "1",
+      "author": "新华社",
+      "froms": "新华社",
+      "thumbimg": "/uploads/weblist/2021/03/05/0fa247d4c6b7724d2b4a09da59b169a3.jpg",
+      "catid": "7",
+      "website": "1",
+      "click": "0",
+      "linkurl": "",
+      "create_time": "2021-03-05 14:25:55",
+      "update_time": "2021-03-05 14:26:15",
+      "subtime": "2021-02-18 14:26:05",
+      "catid_name": ""
+    }
+  ],
+  "webad": [],
+  "website": [
+    {
+      "id": "1",
+      "code": "test1",
+      "title": "测试站点11",
+      "name": "XXXXX公司",
+      "status": "1",
+      "create_time": "2021-02-25 10:50:08",
+      "update_time": "2021-03-02 10:48:47",
+      "is_default": "1",
+      "template": ""
+    },
+    {
+      "id": "3",
+      "code": "test2",
+      "title": "测试站点2",
+      "name": "中国XXXXX有限公司",
+      "status": "1",
+      "create_time": "2021-03-09 09:17:53",
+      "update_time": "2021-03-09 09:17:53",
+      "is_default": "0",
+      "template": ""
+    }
+  ],
+  "webcat": [
+    {
+      "id": "1",
+      "title": "企业简介",
+      "name": "企业简介",
+      "website": "1",
+      "parent_id": "0",
+      "listsort": "0",
+      "type": "page",
+      "status": "1",
+      "lang": "",
+      "url": "",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "jianjie",
+      "create_time": "2021-02-25 16:05:58",
+      "update_time": "2021-03-05 13:25:59",
+      "type_name": "单页介绍"
+    },
+    {
+      "id": "2",
+      "title": "产品展示",
+      "name": "产品展示",
+      "website": "1",
+      "parent_id": "0",
+      "listsort": "1",
+      "type": "none",
+      "status": "1",
+      "lang": "",
+      "url": "",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "goods",
+      "create_time": "2021-02-25 16:08:10",
+      "update_time": "2021-03-05 13:26:53",
+      "type_name": "无类型"
+    },
+    {
+      "id": "7",
+      "title": "新闻资讯",
+      "name": "新闻资讯",
+      "website": "1",
+      "parent_id": "0",
+      "listsort": "2",
+      "type": "list",
+      "status": "1",
+      "lang": "",
+      "url": "",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "news",
+      "create_time": "2021-03-01 09:25:15",
+      "update_time": "2021-03-05 13:26:31",
+      "type_name": "图文信息"
+    },
+    {
+      "id": "4",
+      "title": "服务范围",
+      "name": "服务范围",
+      "website": "1",
+      "parent_id": "0",
+      "listsort": "3",
+      "type": "link",
+      "status": "1",
+      "lang": "",
+      "url": "http://www.j6f.cn",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "fuwu",
+      "create_time": "2021-02-25 16:12:30",
+      "update_time": "2021-03-05 16:51:46",
+      "type_name": "外链跳转"
+    },
+    {
+      "id": "3",
+      "title": "联系我们",
+      "name": "联系我们",
+      "website": "1",
+      "parent_id": "0",
+      "listsort": "4",
+      "type": "page",
+      "status": "1",
+      "lang": "",
+      "url": "",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "aboutus",
+      "create_time": "2021-02-25 16:09:06",
+      "update_time": "2021-03-05 13:43:51",
+      "type_name": "单页介绍"
+    },
+    {
+      "id": "5",
+      "title": "PE塑胶管",
+      "name": "PE塑胶管",
+      "website": "1",
+      "parent_id": "2",
+      "listsort": "0",
+      "type": "goods",
+      "status": "1",
+      "lang": "",
+      "url": "",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "goods",
+      "create_time": "2021-02-25 16:14:54",
+      "update_time": "2021-03-05 13:26:14",
+      "type_name": "产品信息"
+    },
+    {
+      "id": "9",
+      "title": "PVC塑胶管",
+      "name": "PVC塑胶管",
+      "website": "1",
+      "parent_id": "2",
+      "listsort": "2",
+      "type": "goods",
+      "status": "1",
+      "lang": "",
+      "url": "",
+      "template_list": "",
+      "template_info": "",
+      "checkcode": "goods",
+      "create_time": "2021-03-04 17:23:53",
+      "update_time": "2021-03-05 13:26:25",
+      "type_name": "产品信息"
+    }
+  ],
+  "webpos": [
+    {
+      "id": "1",
+      "website": "1",
+      "title": "站点banner图",
+      "note": "",
+      "width": "0",
+      "height": "0",
+      "create_time": "2021-03-03 16:59:03",
+      "update_time": "2021-03-04 16:58:56"
+    },
+    {
+      "id": "3",
+      "website": "2",
+      "title": "站点banner图1111",
+      "note": "",
+      "width": "0",
+      "height": "0",
+      "create_time": "2021-03-04 10:04:16",
+      "update_time": "2021-03-04 15:07:53"
+    },
+    {
+      "id": "4",
+      "website": "1",
+      "title": "参数的撒山东",
+      "note": "",
+      "width": "0",
+      "height": "0",
+      "create_time": "2021-03-04 17:36:34",
+      "update_time": "2021-03-04 17:36:34"
+    }
+  ],
+  "wall": [
+    {
+      "id": "1",
+      "title": "XXXXX信息技术有限公司2020年会活动",
+      "bgimg": "/uploads/wall/2021/03/09/16dcc81ad358adc550db162ace0e2da5.png",
+      "status": "1",
+      "isopen": "1",
+      "contents": "\"与子偕行，共创2020\"XXXXX信息表彰大会暨新年晚宴",
+      "logoimg": "/uploads/wall/2021/03/10/3cea1da1b8634884588ed4b968ae9498.png",
+      "create_time": "2021-03-09 16:46:29",
+      "update_time": "2021-03-15 21:55:15"
+    }
+  ],
+  "admin_struct": [
+    {
+      "admin_id": "2",
+      "struct_id": "103"
+    },
+    {
+      "admin_id": "2",
+      "struct_id": "105"
+    }
+  ],
+  "admin_role": [
+    {
+      "admin_id": "2",
+      "role_id": "2"
+    }
+  ],
+  "role_menu": [
+    {
+      "role_id": "1",
+      "menu_id": "1"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "2"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "3"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "4"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "90"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10505"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "105"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "106"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "108"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "109"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "117"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "107"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "110"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "100"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "101"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "102"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "103"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "104"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "114"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "115"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "112"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "113"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "116"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "118"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "111"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10000"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10001"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10002"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10004"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10100"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10101"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10102"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10104"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10105"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10110"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10111"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10112"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10200"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10201"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10202"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10300"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10301"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10302"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10400"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10401"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10500"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10501"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10502"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10504"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10600"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10601"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10602"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10603"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10610"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10611"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10612"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10613"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10700"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10701"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10702"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10800"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10801"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10802"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10803"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10900"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10901"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10902"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "10903"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11000"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11001"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11002"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11003"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11101"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11102"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11103"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11201"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11202"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11203"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11204"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11301"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11302"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11303"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11304"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11401"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11402"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11403"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11501"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11502"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11503"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11504"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11601"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11602"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11603"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11604"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11801"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11802"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11803"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11805"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11806"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11807"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11808"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11809"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11810"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11815"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11816"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11811"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11812"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11813"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11814"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11817"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11818"
+    },
+    {
+      "role_id": "1",
+      "menu_id": "11819"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "1"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "2"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "3"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "4"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "90"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "10505"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "105"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "106"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "108"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "109"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "117"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "107"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "110"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "100"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "101"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "102"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "103"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "104"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "114"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "115"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "112"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "113"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "116"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "118"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "111"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "10000"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "10001"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "10002"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "10004"
+    },
+    {
+      "role_id": "2",
+      "menu_id": "10100"
+    }
+  ],
+  "dict_data": [
+    {
+      "dict_type": "sys_notice_type",
+      "dict_label": "通知",
+      "dict_value": "1",
+      "list_class": "primary",
+      "listsort": "0",
+      "status": "1",
+      "note": ""
+    },
+    {
+      "dict_type": "sys_notice_type",
+      "dict_label": "公告",
+      "dict_value": "2",
+      "list_class": "success",
+      "listsort": "1",
+      "status": "1",
+      "note": ""
+    },
+    {
+      "dict_type": "sys_normal_disable",
+      "dict_label": "正常",
+      "dict_value": "1",
+      "list_class": "primary",
+      "listsort": "0",
+      "status": "1",
+      "note": ""
+    },
+    {
+      "dict_type": "sys_normal_disable",
+      "dict_label": "停用",
+      "dict_value": "0",
+      "list_class": "danger",
+      "listsort": "1",
+      "status": "1",
+      "note": ""
+    },
+    {
+      "dict_type": "sys_common_status",
+      "dict_label": "成功",
+      "dict_value": "1",
+      "list_class": "primary",
+      "listsort": "0",
+      "status": "1",
+      "note": ""
+    },
+    {
+      "dict_type": "sys_common_status",
+      "dict_label": "失败",
+      "dict_value": "0",
+      "list_class": "danger",
+      "listsort": "1",
+      "status": "1",
+      "note": ""
+    }
+  ],
+  "wallprize": [
+    {
+      "id": "1",
+      "wall_id": "1",
+      "title": "一等奖",
+      "num": "1",
+      "listsort": "1",
+      "status": "1",
+      "create_time": "2021-03-09 16:46:29"
+    },
+    {
+      "id": "2",
+      "wall_id": "1",
+      "title": "二等奖",
+      "num": "3",
+      "listsort": "2",
+      "status": "1",
+      "create_time": "2021-03-09 16:46:29"
+    },
+    {
+      "id": "3",
+      "wall_id": "1",
+      "title": "三等奖",
+      "num": "5",
+      "listsort": "3",
+      "status": "1",
+      "create_time": "2021-03-09 16:46:29"
+    }
+  ],
+  "wallusers": [
+    {
+      "id": "1",
+      "wall_id": "1",
+      "name": "张三",
+      "phone": "13800000001",
+      "status": "1",
+      "create_time": "2021-03-09 17:00:00"
+    },
+    {
+      "id": "2",
+      "wall_id": "1",
+      "name": "李四",
+      "phone": "13800000002",
+      "status": "1",
+      "create_time": "2021-03-09 17:02:00"
+    },
+    {
+      "id": "3",
+      "wall_id": "1",
+      "name": "王五",
+      "phone": "13800000003",
+      "status": "1",
+      "create_time": "2021-03-09 17:05:00"
+    }
+  ],
+  "_meta": {
+    "source": "http://b5laravelcmf.j6f.cn",
+    "default_account": "ceshi",
+    "default_password": "123456"
+  }
+}
