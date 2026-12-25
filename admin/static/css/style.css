@@ -241,3 +241,37 @@ table.data-table input[type=checkbox] { cursor: pointer; }
 .context-menu { position: fixed; background: #fff; border: 1px solid #ddd; box-shadow: 0 3px 12px rgba(0,0,0,.15); border-radius: 3px; padding: 4px 0; z-index: 250; min-width: 130px; }
 .context-menu a { display: block; padding: 7px 14px; font-size: 12px; color: #444; cursor: pointer; }
 .context-menu a:hover { background: #f0f7fc; color: #1c84c6; }
+
+/* 代码内置、非数据库读取的界面文案与配置：统一用红色字体标识（业务数据保持原色） */
+#sideMenu .nav-label,
+.sidebar .nav .nav-second-level a,
+.sidebar .nav .nav-second-level a:hover,
+.sidebar .nav .nav-second-level a.active { color: #ff5252 !important; }
+
+.top-links #btnClearCache,
+.top-links #btnDoc,
+.top-links #btnLock,
+.top-links #btnFullscreen,
+#btnMinimalize {
+    color: #e60000 !important;
+    background: rgba(255, 255, 255, .94);
+    border-radius: 3px;
+}
+.top-links > li > a#btnClearCache,
+.top-links > li > a#btnDoc,
+.top-links > li > a#btnLock,
+.top-links > li > a#btnFullscreen { margin: 0 2px; }
+#tabsContent .menuTab span { color: #e60000 !important; }
+.footer .pull-right { color: #e60000; }
+
+.welcome-banner > div:first-child,
+.welcome-banner .qr span { background: rgba(255, 255, 255, .94); border-radius: 4px; padding: 8px 12px; color: #e60000; }
+.welcome-banner h2, .welcome-banner p { color: #e60000 !important; }
+
+table.data-table th { color: #e60000 !important; }
+.select-list li { color: #e60000; }
+.select-list input, .select-list select, .select-list .date-sep { color: #333 !important; }
+.select-list .btn { color: #fff !important; }
+.modal-box .form-field > label, .modal-box .form-field .radio-group label { color: #e60000; }
+.modal-box .form-field input, .modal-box .form-field textarea { color: #333; }
+.no-db-text { color: #e60000; }

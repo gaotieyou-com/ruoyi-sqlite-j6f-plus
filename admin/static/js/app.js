@@ -89,7 +89,8 @@
             admin: "/admin/admin/index", role: "/admin/role/index",
             struct: "/admin/struct/index", menu: "/admin/menu/index",
             loginlog: "/admin/loginlog/index", weblist: "/admin/weblist/index",
-            webad: "/admin/webad/index", website: "/admin/website/index",
+            webad: "/admin/webad/index", staticapi: "/admin/staticapi/index",
+            website: "/admin/website/index",
             webcat: "/admin/webcat/index", webpos: "/admin/webpos/index",
             wall: "/admin/wall/index"
         };
@@ -223,7 +224,10 @@
     function bindToolbar() {
         $("#btnMinimalize").onclick = function () { $("#mainPage").classList.toggle("minimalize"); };
         $("#btnClearCache").onclick = function () {
-            api("/api/cache/clear", "POST", {}).then(function (r) { toast(r.msg); });
+            api("/api/cache/clear", "POST", {}).then(function (r) {
+                if (window.OPT) window.OPT.clear();
+                toast(r.msg);
+            });
         };
         $("#btnDoc").onclick = function () {
             modal("使用说明", '<p style="line-height:1.8;margin:0">本系统为 ruoyi-sqlite 版若依风格 HTML + SQLite 本地演示后台。<br>' +

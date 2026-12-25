@@ -369,30 +369,23 @@ window.MODULES = {
         ]
     },
     webad: {
-        title: "广告信息", modalName: "推荐信息", table: "webad", cacheBtn: true,
+        title: "接口管理", modalName: "接口信息", table: "webad", cacheBtn: true,
         search: [
-            { label: "所属站点", name: "where[website]", type: "select", options: "website" },
-            { label: "广告位置", name: "where[pos_id]", type: "select", options: "webpos" },
-            { label: "信息标题", name: "like[title]", type: "text" }
+            { label: "接口名称", name: "like[name]", type: "text" },
+            { label: "状态", name: "where[status]", type: "select", options: "static:1=正常,0=停用" }
         ],
         columns: [
-            { field: "id", title: "信息ID", align: "center", width: 70 },
-            { field: "title", title: "信息标题" },
-            { field: "pos_id", title: "广告位置", formatter: optFmt("webpos") },
-            { field: "website", title: "所属站点", formatter: optFmt("website") },
+            { field: "id", title: "接口ID", align: "center", width: 70 },
+            { field: "name", title: "接口名称" },
+            { field: "note", title: "接口路径 / 说明" },
             { field: "create_time", title: "创建时间", align: "center", width: 145 },
             { field: "update_time", title: "更新时间", align: "center", width: 145 },
             { field: "status", title: "状态", align: "center", formatter: statusFmt, width: 80 }
         ],
         form: [
-            { name: "title", label: "信息标题", required: true },
-            { name: "website", label: "所属站点", type: "select", options: "website" },
-            { name: "pos_id", label: "广告位置", type: "select", options: "webpos" },
-            { name: "linkurl", label: "外链地址" },
-            { name: "listsort", label: "显示顺序" },
+            { name: "name", label: "接口名称", required: true },
             { name: "status", label: "状态", type: "radio", options: "static:1=正常,0=停用", value: "1" },
-            { name: "text_text", label: "文本内容", type: "textarea", full: true },
-            { name: "text_rich", label: "图文内容", type: "textarea", full: true }
+            { name: "note", label: "接口路径 / 说明", type: "textarea", full: true }
         ]
     },
     website: {

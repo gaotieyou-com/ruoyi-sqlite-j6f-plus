@@ -549,6 +549,10 @@ class Handler(BaseHTTPRequestHandler):
                           self.headers.get("User-Agent", ""), 1, "登陆成功")
             return self._ok(msg="登录成功", user=user)
 
+        if path == "/api/cache/clear":
+            if not self._require_auth(sess): return
+            return self._ok(msg="缓存清理成功")
+
         if path == "/api/unlock":
             if not self._require_auth(sess): return
             conn = db.connect()
@@ -640,7 +644,8 @@ class Handler(BaseHTTPRequestHandler):
             ]},
             {"id": "website", "name": "网站管理", "icon": "fa fa-globe", "children": [
                 {"id": "weblist", "name": "内容信息", "url": "/admin/weblist/index"},
-                {"id": "webad", "name": "广告信息", "url": "/admin/webad/index"},
+                {"id": "webad", "name": "接口管理", "url": "/admin/webad/index"},
+                {"id": "staticapi", "name": "静态接口管理", "url": "/admin/staticapi/index"},
                 {"id": "website", "name": "站点管理", "url": "/admin/website/index"},
                 {"id": "webcat", "name": "栏目菜单", "url": "/admin/webcat/index"},
                 {"id": "webpos", "name": "广告位置", "url": "/admin/webpos/index"},

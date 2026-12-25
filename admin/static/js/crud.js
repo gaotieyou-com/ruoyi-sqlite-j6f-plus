@@ -451,7 +451,10 @@
         if ($("#btnDelete")) $("#btnDelete").onclick = function () { deleteRows(selectedIds()); };
         if ($("#btnRefresh")) $("#btnRefresh").onclick = loadData;
         if ($("#btnCleanCache")) $("#btnCleanCache").onclick = function () {
-            api("/api/cache/clear", "POST", {}).then(function (res) { toast(res.msg); });
+            api("/api/cache/clear", "POST", {}).then(function (res) {
+                if (window.OPT) window.OPT.clear();
+                toast(res.msg);
+            });
         };
         if ($("#btnExport")) $("#btnExport").onclick = function () {
             window.location.href = window.RY_API("export", "module=" + encodeURIComponent(state.mod));
@@ -670,7 +673,7 @@
     /* ========== 首页仪表盘 ========== */
     function renderHome() {
         api("/api/dashboard").then(function (res) {
-            var st = res.stats || {}, logs = res.logs || [], notices = res.notices || [];
+            var st = res.stats || {};
             var cards = [
                 { k: "admin", name: "人员数量", icon: "fa-users", color: "#3c8dbc" },
                 { k: "role", name: "角色数量", icon: "fa-user-secret", color: "#5cb85c" },
@@ -691,20 +694,48 @@
                         c.k === "website" ? "website" : c.k === "config" ? "config" : "loginlog") + '">' +
                         '<div class="stat-icon" style="background:' + c.color + '"><i class="fa ' + c.icon + '"></i></div>' +
                         '<div class="stat-info"><div class="num">' + (st[c.k] || 0) + '</div><div class="label">' + c.name + '</div></div></div>';
-                }).join("") + '</div>' +
-                '<div class="dash-row"><div class="dash-panel"><div class="dash-panel-head"><i class="fa fa-history"></i> 最近登录日志</div>' +
-                '<div class="dash-panel-body"><ul class="simple-list">' + logs.map(function (l) {
-                    return '<li><span><b>' + esc(l.login_name) + '</b> · ' + esc(l.ipaddr) + ' · ' + esc(l.msg) + '</span>' +
-                        '<span class="muted">' + esc(l.login_time) + '</span></li>';
-                }).join("") + '</ul></div></div>' +
-                '<div class="dash-panel"><div class="dash-panel-head"><i class="fa fa-bell"></i> 系统公告</div>' +
-                '<div class="dash-panel-body"><ul class="simple-list">' + notices.map(function (n) {
-                    return '<li><span>' + esc(n.title) + '</span><span class="muted">' + esc(n.create_time || "").slice(0, 10) + '</span></li>';
-                }).join("") + '</ul></div></div></div></div>';
+                }).join("") + '</div></div>';
             $("#contentRoot").innerHTML = html;
             $$("[data-go]", document.body).forEach(function (el) {
                 el.onclick = function () { window.parent.openTabByModule(el.getAttribute("data-go")); };
             });
+        });
+    }
+
+    /* ========== 静态接口管理 ========== */
+    function renderStaticApi() {
+        var rows = [
+            { name: "门户首页概览", route: "portal", method: "GET", desc: "站点信息、栏目树、通知公告与统计数据", query: "" },
+            { name: "门户内容列表", route: "portal/list", method: "GET", desc: "公开内容分页列表，支持栏目与关键词筛选", query: "page=1&limit=10" },
+            { name: "门户文章详情", route: "portal/article", method: "GET", desc: "按 kind（content/notice）和 id 获取详情", query: "kind=notice&id=1" }
+        ];
+        var html = '<div class="container-div"><div class="table-card">' +
+            '<div class="table-toolbar"><div class="table-toolbar-left"><b>静态接口管理</b><span class="muted" style="margin-left:8px">内置公开只读接口，可直接在线测试</span></div>' +
+            '<div class="table-toolbar-right"><a class="btn btn-default btn-sm" id="btnReloadStaticApi"><i class="fa fa-refresh"></i> 刷新</a></div></div>' +
+            '<div class="table-wrap"><table class="data-table"><thead><tr><th>接口名称</th><th>接口标识</th><th class="center">请求方式</th><th>说明</th><th>请求参数</th><th class="center">操作</th></tr></thead><tbody>' +
+            rows.map(function (r, i) {
+                return '<tr><td class="no-db-text">' + esc(r.name) + '</td><td class="no-db-text">' + esc(r.route) + '</td><td class="no-db-text center">' + esc(r.method) + '</td><td class="no-db-text">' + esc(r.desc) + '</td>' +
+                    '<td><input type="text" data-api-query="' + i + '" value="' + esc(r.query) + '" placeholder="参数如 page=1&limit=10" style="width:210px"></td>' +
+                    '<td class="center"><a class="btn btn-primary btn-sm" data-api-test="' + i + '">在线测试</a></td></tr>';
+            }).join("") + '</tbody></table></div></div>' +
+            '<div class="table-card" style="margin-top:12px"><div class="table-toolbar"><b>响应预览</b></div>' +
+            '<pre id="staticApiOutput" style="margin:0;padding:14px;min-height:100px;white-space:pre-wrap;word-break:break-all">点击“在线测试”查看接口返回结果</pre></div></div>';
+        $("#contentRoot").innerHTML = html;
+        $("#btnReloadStaticApi").onclick = renderStaticApi;
+        $$("[data-api-test]").forEach(function (btn) {
+            btn.onclick = function () {
+                var i = parseInt(btn.getAttribute("data-api-test"), 10);
+                var item = rows[i];
+                var query = ($('[data-api-query="' + i + '"]') || {}).value || "";
+                var url = window.RY_API(item.route, query.replace(/^[?&]+/, ""));
+                $("#staticApiOutput").textContent = "请求中：" + url;
+                fetch(url, { method: item.method }).then(function (res) { return res.text(); }).then(function (text) {
+                    try { text = JSON.stringify(JSON.parse(text), null, 2); } catch (e) {}
+                    $("#staticApiOutput").textContent = url + "\n\n" + text;
+                }).catch(function (err) {
+                    $("#staticApiOutput").textContent = "请求失败：" + err;
+                });
+            };
         });
     }
 
@@ -752,6 +783,7 @@
             var p = (location.hash.replace(/^#/, "") || location.pathname).replace(/\/+$/, "");
             if (p === "/admin/home" || p === "/" || p === "") return renderHome();
             if (p === "/admin/config/site") return renderSiteConfig();
+            if (p === "/admin/staticapi/index") return renderStaticApi();
             var m = p.match(/^\/admin\/([a-z_]+)\/index$/);
             if (m && MODULES[m[1]]) return renderModule(m[1]);
             $("#contentRoot").innerHTML = '<div class="container-div"><div class="empty-row">页面不存在：' + esc(p) + '</div></div>';

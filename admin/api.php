@@ -378,7 +378,8 @@ function nav_menus() {
         )),
         array('id' => 'website', 'name' => '网站管理', 'icon' => 'fa fa-globe', 'children' => array(
             array('id' => 'weblist', 'name' => '内容信息', 'url' => '/admin/weblist/index'),
-            array('id' => 'webad', 'name' => '广告信息', 'url' => '/admin/webad/index'),
+            array('id' => 'webad', 'name' => '接口管理', 'url' => '/admin/webad/index'),
+            array('id' => 'staticapi', 'name' => '静态接口管理', 'url' => '/admin/staticapi/index'),
             array('id' => 'website', 'name' => '站点管理', 'url' => '/admin/website/index'),
             array('id' => 'webcat', 'name' => '栏目菜单', 'url' => '/admin/webcat/index'),
             array('id' => 'webpos', 'name' => '广告位置', 'url' => '/admin/webpos/index'),
@@ -861,6 +862,9 @@ try {
 
     require_auth();
     $db = new RDB();
+    if ($r === 'cache/clear') {
+        ok('缓存清理成功');
+    }
     if ($r === 'unlock') {
         $u = $_SESSION['user'];
         $row = $db->one('SELECT password FROM sys_admin WHERE username=?', array($u['username']));

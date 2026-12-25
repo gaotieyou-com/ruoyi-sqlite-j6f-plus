@@ -1,6 +1,7 @@
 # Runtime database
 /admin/data/*.db
 /admin/data/*.db-*
+/admin/data/*.db.bak*
 /data/*.db
 /data/*.db-*
 
