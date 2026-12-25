@@ -204,8 +204,8 @@ img{display:block;max-width:100%}
   <div class="hero-in">
     <div class="hero-left">
       <div class="eyebrow"><i></i> 数据由后台接口实时驱动 · PHP + SQLite</div>
-      <h1 id="heroTitle"><span>内容门户</span></h1>
-      <p id="heroDesc">栏目导航、内容信息、通知公告等数据均来自后台管理系统的公开接口，后台更新后刷新本页即刻生效。</p>
+      <h1 id="heroTitle"><span>轻量化小程序后端</span></h1>
+      <p id="heroDesc">留言本、意见反馈、静态数据接口、动态数据接口，均支持后台配置。</p>
       <div class="hero-btns">
         <a class="hbtn hbtn-1" href="#content" onclick="return true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>浏览内容
@@ -321,11 +321,11 @@ api('portal').then(function (d) {
 });
 
 function renderOverview(d) {
-  var name = d.site.title || d.site_name || 'ruoyi-sqlite';
-  document.title = name + ' · 内容门户';
+  var name = '轻量化小程序后端';
+  document.title = name + ' · 小程序后端';
   $('navBrand').textContent = d.site_name || 'ruoyi-sqlite';
   $('heroTitle').innerHTML = '<span>' + esc(name) + '</span>';
-  $('heroDesc').textContent = '「' + (d.site.name || '内容站点') + '」的栏目导航、内容信息与通知公告，全部来自后台管理系统的公开接口实时读取；后台更新后刷新本页即刻生效。';
+  $('heroDesc').textContent = '留言本、意见反馈、静态数据接口、动态数据接口，均支持后台配置。';
   $('footBrand').textContent = (d.site_name || 'ruoyi-sqlite') + ' · 内容门户';
   var sm = [
     ['cat', '栏目'], ['content', '内容'], ['notice', '公告'], ['site', '站点']
