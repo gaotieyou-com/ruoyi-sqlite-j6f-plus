@@ -106,7 +106,8 @@
         var html = "";
         menus.forEach(function (m) {
             if (m.children) {
-                html += '<li data-group="' + esc(m.id) + '"><a><i class="fa ' + esc(m.icon || "fa-folder") + '"></i>' +
+                var openCls = (m.id === "mpdata" || String(m.id) === "200" || m.name === "小程序数据") ? ' class="open"' : "";
+                html += '<li data-group="' + esc(m.id) + '"' + openCls + '><a><i class="fa ' + esc(m.icon || "fa-folder") + '"></i>' +
                     '<span class="nav-label">' + esc(m.name) + '</span><span class="fa arrow"></span></a>' +
                     '<ul class="nav nav-second-level">' + m.children.map(function (c) {
                         return '<li><a data-url="' + esc(c.url) + '" data-title="' + esc(c.name) + '" data-id="' + esc(c.id) + '">' + esc(c.name) + '</a></li>';
