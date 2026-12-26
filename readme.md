@@ -82,6 +82,8 @@
 
 ## 目录结构
 
+> 目录精简说明：仓库仅保留运行与部署必需文件（`admin/index.html` 重复门户副本、旧代码 zip、`login-bg.jpg` 未引用图片已清理）；`admin/` 默认入口为 `index.php`（后台 SPA），根目录 `index.html` 为门户首页。请勿在 `admin/` 内再放置同名 `index.html` 覆盖默认入口（尤其服务器 Nginx `index index.html index.php` 配置下）。
+
 ```text
 ruoyi-sqlite-j6f-plus/
 ├── index.html                 # 站点根目录门户首页（微信绿）
@@ -90,10 +92,8 @@ ruoyi-sqlite-j6f-plus/
 ├── .htaccess                  # Apache 根路径转发与安全规则
 ├── deploy/
 │   └── nginx-j6f-root.conf    # Nginx 根路径 location 片段（/api、/data、/uploads）
-├── docs/
-│   └── 原型范围说明.md         # 固定根域名版原型与功能边界说明
 ├── admin/                     # 后台核心目录
-│   ├── index.php              # 后台登录入口
+│   ├── index.php              # 后台入口（/admin/ 默认访问此文件，已移除会抢占入口的重复 index.html）
 │   ├── api.php                # PHP 5.6+ 后端主入口（含管理后台接口与自动升级）
 │   ├── mp_ct.php              # 自定义表格数据接口 + 「一键下载」分类打包模块（必须一并上传）
 │   ├── mp_extra.php           # 【必须一并上传】PHP 扩展：根路径路由、套餐、文档/ZIP 生成
@@ -144,7 +144,7 @@ ruoyi-sqlite-j6f-plus/
 - `/data/{表名}.json` → 内部转发到 `/admin/api.php?r=open/json&name=...`（动态回源或读静态文件，且避开 `/admin/data/` 的 `deny all`，绝不暴露 `.db`）
 - `/uploads/xxx.jpg` → `alias` 到 `/admin/uploads/` 下扁平文件（禁止脚本扩展执行）
 
-注意：宝塔线上实际生效的是 `/www/server/panel/vhost/nginx/127.0.0.1.conf`（仓库中的 `127.0.0.1.nginx.conf` 只是参考副本，仅上传到 `/www/wwwroot` 不会自动生效）。线上已于 2026-12-26 直接写入 `/www/server/panel/vhost/nginx/127.0.0.1.conf` 并 `nginx -s reload` 验证通过。规则采用单层/扁平精确匹配，不会拦截旧站 `/api/xxx/yyy` 多段接口或 `/uploads/多级目录/` 资源；正则中的 `{` 已加双引号保护。
+注意：宝塔线上实际生效的是 `/www/server/panel/vhost/nginx/<你的域名>.conf`（仓库中的 `deploy/nginx-j6f-root.conf` 只是参考片段，仅上传到站点目录不会自动生效）。将规则写入站点 vhost 配置后执行 `nginx -t && nginx -s reload` 生效。规则采用单层/扁平精确匹配，不会拦截旧站 `/api/xxx/yyy` 多段接口或 `/uploads/多级目录/` 资源；正则中的 `{` 已加双引号保护。
 
 修改后在服务器上执行语法检查并重载：
 
@@ -152,7 +152,7 @@ ruoyi-sqlite-j6f-plus/
 nginx -t && nginx -s reload
 ```
 
-> 仓库内 `deploy/nginx-j6f-root.conf` 与生产站点本地副本 `127.0.0.1.nginx.conf` 需同步上传到服务器并重载 Nginx 后，公网 `http://127.0.0.1/api/...` 才会生效。Apache 环境已随根目录 `.htaccess` 与 `admin/.htaccess` 配置好等价规则。
+> 仓库内 `deploy/nginx-j6f-root.conf` 需合并到线上站点 Nginx vhost 配置并重载 Nginx 后，公网 `http://127.0.0.1/api/...`（替换为你自己的域名）才会生效。Apache 环境已随根目录 `.htaccess` 与 `admin/.htaccess` 配置好等价规则。另外请确保服务器 Nginx `index` 顺序或 `/admin/` 访问不会误命中已删除的旧版 `admin/index.html`。
 
 ### 安全配置
 

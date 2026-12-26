@@ -61,7 +61,7 @@ location ^~ /uploads/ {
 # /api/{code}、/api/video...、/api/images|manifest|guide -> admin/api.php?r=open/...
 ```
 
-完整正则见 `deploy/nginx-j6f-root.conf`（已采用防旧站冲突的单层/扁平精确匹配写法，含 `{` 的正则均已加双引号）。**宝塔部署时必须改服务器 vhost 配置文件 `/www/server/panel/vhost/nginx/<域名>.conf`（或宝塔面板「网站设置 → 配置文件」），并把这段放在静态 `location ~* \.(...|json)$` 之前，仅上传 `deploy/` 文件不会生效。**注意确认与站点旧站规则（例如 `/index.php/api/...`）不冲突；修改后执行 `nginx -t && nginx -s reload`。仓库外生产配置副本位于上级目录 `127.0.0.1.nginx.conf`，上传服务器时一并替换。
+完整正则见 `deploy/nginx-j6f-root.conf`（已采用防旧站冲突的单层/扁平精确匹配写法，含 `{` 的正则均已加双引号）。**宝塔部署时必须改服务器 vhost 配置文件 `/www/server/panel/vhost/nginx/<域名>.conf`（或宝塔面板「网站设置 → 配置文件」），并把这段放在静态 `location ~* \.(...|json)$` 之前，仅上传 `deploy/` 文件不会生效。**注意确认与站点旧站规则（例如 `/index.php/api/...`）不冲突；修改后执行 `nginx -t && nginx -s reload`。服务器生效配置请写入上述 vhost 文件后重载 Nginx。
 
 ### Apache
 - 根目录 `.htaccess` 已写好 `/api/...`、`/data/...`、`/uploads/...` 的等价 rewrite，且拦截 `.db`、`.py`、`admin/data/` 直链访问。
@@ -138,7 +138,7 @@ location ^~ /uploads/ {
 - `mp_feedback`：`id, slug, category, nickname, contact, openid, content, images, reply, reply_by, reply_time, status, ip, owner, create_time, update_time`。
 - `api.js` 同步新增 `submitFeedback(data)`（POST 提交）、`getFeedback(params)`（GET 查询）、`feedbackUrl()`；接口文档与四套 AI 提示词已自动附带本接口说明，下载的 ZIP 接入包可直接交给 WorkBuddy / 豆包工作 / 千问办公 融入小程序。
 
-提示词与文档模板文件为 `admin/mp_doc_templates.json`，PHP（`mp_extra.php`）与 Python（`mp_extra.py`）共用该 JSON，保证两端输出一致。修改其中的 `scope_markdown` 后，可同步更新 `docs/原型范围说明.md`。
+提示词与文档模板文件为 `admin/mp_doc_templates.json`，PHP（`mp_extra.php`）与 Python（`mp_extra.py`）共用该 JSON，保证两端输出一致。修改其中的 `scope_markdown` 后，后端下载接口文档与接入包时会自动读取最新内容。
 
 ## 七、目录结构
 
@@ -149,7 +149,7 @@ location ^~ /uploads/ {
 ├── .htaccess                  # 根路径转发（Apache）
 ├── deploy/nginx-j6f-root.conf # Nginx 根路径片段
 └── admin/                     # 整目录上传到 admin/
-    ├── index.php              # 后台入口
+    ├── index.php              # 后台入口（/admin/ 直接访问此文件，目录内不要再放重复的 index.html）
     ├── api.php                # PHP 5.6+ 主后端（含自动升级与根路径公开分发）
     ├── mp_extra.php           # PHP 扩展：根路径、套餐、文档/ZIP 下载（必传）
     ├── mp_doc_templates.json  # 文档与四种 AI 提示词模板（必传）
