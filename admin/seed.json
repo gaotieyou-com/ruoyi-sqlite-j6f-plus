@@ -2338,7 +2338,7 @@
     },
     {
       "id": "5",
-      "title": "企业简介",
+      "title": "简介",
       "remark": "",
       "status": "1",
       "author": "",
@@ -2518,8 +2518,8 @@
   "webcat": [
     {
       "id": "1",
-      "title": "企业简介",
-      "name": "企业简介",
+      "title": "简介",
+      "name": "简介",
       "website": "1",
       "parent_id": "0",
       "listsort": "0",
