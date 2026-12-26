@@ -232,7 +232,7 @@
       "listsort": "1",
       "status": "1",
       "text_text": "asdsadasd",
-      "text_rich": "<p><img src=\"http://admin.b5laravelcmf.j6f.cn/uploads/editor/2021/02/02/e3a0d1adbcdb1d42589d6d52df5f65e0.jpg\" data-filename=\"timg.jpg\" style=\"width: 341px;\"><br></p><p><br></p><p><br></p><p></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p>asdasdsadasd</p><p>asdasdasdasd</p>",
+      "text_rich": "<p><img src=\"http://127.0.0.1/uploads/editor/2021/02/02/e3a0d1adbcdb1d42589d6d52df5f65e0.jpg\" data-filename=\"timg.jpg\" style=\"width: 341px;\"><br></p><p><br></p><p><br></p><p></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p><br></p><p>asdasdsadasd</p><p>asdasdasdasd</p>",
       "imglist": "/uploads/adlist/2021/01/08/6b8984a88347c29f97563853c47985f8.jpg,/uploads/adlist/2021/02/02/cdf792eb290eabcb47c5e9d27b01b5d5.jpg",
       "create_time": "2021-01-05 03:33:07",
       "update_time": "2021-02-02 21:52:33"
@@ -455,7 +455,7 @@
       "name": "官方网站",
       "parent_id": "0",
       "listsort": "99",
-      "url": "http://www.j6f.cn",
+      "url": "http://127.0.0.1",
       "target": "1",
       "type": "C",
       "status": "1",
@@ -2580,7 +2580,7 @@
       "type": "link",
       "status": "1",
       "lang": "",
-      "url": "http://www.j6f.cn",
+      "url": "http://127.0.0.1",
       "template_list": "",
       "template_info": "",
       "checkcode": "fuwu",
@@ -3386,7 +3386,7 @@
     }
   ],
   "_meta": {
-    "source": "http://b5laravelcmf.j6f.cn",
+    "source": "http://127.0.0.1",
     "default_account": "ceshi",
     "default_password": "123456"
   }

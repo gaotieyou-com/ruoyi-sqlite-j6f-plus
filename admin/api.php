@@ -48,8 +48,6 @@ $TABLES = array(
     'admin_struct' => 'sys_admin_struct',
     'admin_role'   => 'sys_admin_role',
     'role_menu'    => 'sys_role_menu',
-    'mp_dataset'   => 'mp_dataset',
-    'mp_dataset_row'=> 'mp_dataset_row',
     'mp_image'     => 'mp_image',
     'mp_guide'     => 'mp_guide',
     'mp_apilog'    => 'mp_apilog',
@@ -116,7 +114,12 @@ class RDB {
     }
 
     public function run($sql, $params = array()) {
-        $this->stmt($sql, $params)->execute();
+        $res = $this->stmt($sql, $params)->execute();
+        if ($res === false) {
+            $msg = ($this->driver === 'sqlite3') ? $this->c->lastErrorMsg() : 'database error';
+            throw new Exception('数据库写入失败：' . $msg);
+        }
+        return $res;
     }
 
     public function exec_sql($sql) {
@@ -254,13 +257,11 @@ function init_db() {
 function ensure_mp_menus($db) {
     $items = array(
         array('200', '0', '小程序数据', 'M', '', '', 'fa fa-weixin', '5', '小程序接口与素材'),
-        array('201', '200', '文字接口配置', 'C', '/admin/mp_dataset/index', 'mp:dataset:index', 'fa fa-file-text-o', '1', '文字接口与表格导入'),
-        array('202', '200', '接口清单生成', 'C', '/admin/mp_apilist/index', 'mp:apilist:index', 'fa fa-cubes', '2', '一键生成接口列表 JSON'),
-        array('203', '200', '静态 JSON 下载', 'C', '/admin/mp_static/index', 'mp:static:index', 'fa fa-cloud-download', '3', '生成 /data/XXX.json'),
-        array('204', '200', '图片素材', 'C', '/admin/mp_images/index', 'mp:images:index', 'fa fa-picture-o', '4', '图片上传与直链'),
+        array('202', '200', '接口清单生成', 'C', '/admin/mp_apilist/index', 'mp:apilist:index', 'fa fa-cubes', '1', '上传Excel生成自定义数据表与接口'),
+        array('203', '200', '静态 JSON', 'C', '/admin/mp_static/index', 'mp:static:index', 'fa fa-cloud-download', '2', '上传/转换 /data/XXX.json'),
+        array('204', '200', '图片素材', 'C', '/admin/mp_images/index', 'mp:images:index', 'fa fa-picture-o', '3', '图片上传与直链'),
         array('210', '0', '备案助手', 'M', '', '', 'fa fa-book', '6', '小程序备案教程'),
         array('211', '210', '小程序备案教程', 'C', '/admin/mp_guide/index', 'mp:guide:index', 'fa fa-graduation-cap', '1', '备案教程栏目维护'),
-        array('20101', '201', '接口编辑与导入', 'F', '', 'mp:dataset:edit', '', '1', ''),
         array('20301', '203', '生成静态文件', 'F', '', 'mp:static:build', '', '1', ''),
         array('20401', '204', '图片上传与删除', 'F', '', 'mp:images:upload', '', '1', ''),
         array('21101', '211', '教程编辑', 'F', '', 'mp:guide:edit', '', '1', '')
@@ -275,6 +276,15 @@ function ensure_mp_menus($db) {
             $has = $db->one('SELECT menu_id FROM sys_role_menu WHERE role_id=? AND menu_id=?', array($rid, $it[0]));
             if (!$has) $db->run('INSERT INTO sys_role_menu (role_id,menu_id) VALUES (?,?)', array($rid, $it[0]));
         }
+    }
+    j6f_ensure_menus($db);
+    if (function_exists('j6f_ct_menu_sync')) { j6f_ct_menu_sync($db); j6f_ct_ensure_schema($db); }
+    foreach (array('202' => '1', '203' => '2', '204' => '3', '206' => '4', '207' => '5', '205' => '6') as $mid => $ord) {
+        $db->run('UPDATE sys_menu SET listsort=? WHERE id=? AND listsort<>?', array($ord, $mid, $ord));
+    }
+    if ($db->one('SELECT id FROM sys_menu WHERE id IN ("201", "20101") LIMIT 1')) {
+        $db->run('DELETE FROM sys_role_menu WHERE menu_id IN ("201", "20101")');
+        $db->run('DELETE FROM sys_menu WHERE id IN ("201", "20101")');
     }
 }
 
@@ -345,6 +355,7 @@ function ensure_mp_schema($db) {
     }
     $db->exec_sql('CREATE UNIQUE INDEX IF NOT EXISTS "idx_mp_dataset_code" ON "mp_dataset" ("code")');
     $db->exec_sql('CREATE INDEX IF NOT EXISTS "idx_mp_dataset_row_ds" ON "mp_dataset_row" ("dataset_id")');
+    j6f_ensure_schema($db);
 }
 
 function mp_seed_defaults($db) {
@@ -360,36 +371,21 @@ function mp_seed_defaults($db) {
                 '企业主体需营业执照、法人身份证、负责人身份证与核验；个人主体暂不支持小程序备案（需为组织/企业/个体工商户）。',
                 "【企业 / 个体工商户】\n1. 营业执照原件扫描件（清晰、四角完整、在有效期内）。\n2. 法定代表人身份证正反面照片 + 手机号。\n3. 小程序负责人身份证正反面 + 手机号 + 任职证明（部分省份要求）。\n4. 应急联系人姓名与手机号（不可与负责人相同）。\n5. 如服务类目涉及特殊行业：增值电信业务经营许可证、食品经营许可证、ICP 许可证、软件著作权等对应资质。\n6. 域名证书与服务器信息（若使用 API 或静态 JSON 域名，需已完成网站备案）。\n\n【事业单位 / 社会组织】\n1. 事业单位法人证书 / 社会组织登记证书。\n2. 法定代表人身份证与负责人信息。\n3. 对应类目的资质文件。\n\n【避坑提示】\n· 证件照片不要加水印或过度压缩，建议 JPG/PNG 且小于 2MB。\n· 主体名称必须与微信认证主体、营业执照完全一致，一字不差。\n· 负责人手机号需本人实名，管局会发短信核验。"),
             array('信息填报', '三、服务类目与小程序信息填写要点',
-                '服务类目必须与实际功能一致；选择「工具 / 信息查询」类目时，后台文字接口与图片素材功能一般无需额外前置资质。',
+                '服务类目必须与实际功能一致；选择「工具 / 信息查询」类目时，后台静态 JSON 与图片素材功能一般无需额外前置资质。',
                 "【类目选择】\n1. 进入「微信公众平台 → 小程序备案 → 填写备案信息 → 服务类目」。\n2. 轻量化数据查询、图文展示类小程序常选：工具 → 信息查询 / 效率 / 备忘录；或「资讯 → 信息资讯」。\n3. 涉及「新闻、医疗、教育、金融、直播、电商、餐饮」等类目需提供对应主管部门批文或许可证，切勿错选导致驳回。\n\n【填写规范】\n· 小程序名称：不得含「中国」「国家」「最高级」等敏感词，不得与已备案名称重复。\n· 服务内容描述：写明「提供XX信息查询、图文展示与用户留言等轻量化服务」，与后台实际接口一一对应。\n· 小程序图标与封面：不得使用国旗、国徽、党徽及侵权图片。\n\n【域名与接口】\n· 本后台的公开接口统一返回 {code, msg, data, meta}，配置 request 合法域名为你的 HTTPS 域名即可。\n· 若小程序使用静态 JSON 文件（/data/xxx.json），同样需在 request 合法域名白名单中。\n· 图片域名需加入 downloadFile 合法域名，或在「 socket / 业务域名」按需配置。"),
             array('审核与核验', '四、提交审核、短信核验与备案号展示',
                 '管局审核期间会发送工信部短信核验码，需在 24 小时内完成；通过后必须在小程序内展示备案号并跳转工信部备案系统。',
-                "【提交后做什么】\n1. 微信平台初审：留意「小程序备案」状态与站内信，被驳回时按「驳回原因」逐条修改后重新提交。\n2. 管局短信核验：收到 [工信部] 短信后，按链接进入 https://beian.miit.gov.cn 输入核验码；超时未核验会直接退回。\n3. 备案通过：在「设置 → 小程序备案」复制备案号，例如「京ICP备2026XXXXXX号-1X」。\n\n【必须展示】\n在小程序「关于 / 我的」页面显著位置展示：\n  备案号：XXICP备XXXXXXXX号-X\n并支持点击跳转工信部备案查询系统（web-view 或复制后浏览器打开）。\n\n【变更与注销】\n· 小程序主体、名称、负责人变更需同步提交备案变更。\n· 不再运营的小程序应及时注销备案，避免主体下号段占用。\n· 本后台把备案号写入「网站设置 → 基本设置」或直接作为文字接口维护，小程序动态拉取展示即可，无需发版。"),
+                "【提交后做什么】\n1. 微信平台初审：留意「小程序备案」状态与站内信，被驳回时按「驳回原因」逐条修改后重新提交。\n2. 管局短信核验：收到 [工信部] 短信后，按链接进入 https://beian.miit.gov.cn 输入核验码；超时未核验会直接退回。\n3. 备案通过：在「设置 → 小程序备案」复制备案号，例如「京ICP备2026XXXXXX号-1X」。\n\n【必须展示】\n在小程序「关于 / 我的」页面显著位置展示：\n  备案号：XXICP备XXXXXXXX号-X\n并支持点击跳转工信部备案查询系统（web-view 或复制后浏览器打开）。\n\n【变更与注销】\n· 小程序主体、名称、负责人变更需同步提交备案变更。\n· 不再运营的小程序应及时注销备案，避免主体下号段占用。\n· 本后台把备案号写入「网站设置 → 基本设置」或写入静态 JSON 文件维护，小程序动态拉取展示即可，无需发版。"),
             array('常见问题', '五、备案高频驳回原因与解决办法',
                 '最常见驳回：主体不一致、类目与功能不符、证件模糊、负责人手机号无法核验、名称涉及前置审批。',
                 "Q1：提示「主体信息不一致」？\nA：微信认证主体、营业执照、备案填报主体三者必须完全一致；若曾变更企业名称，先完成微信认证主体变更再备案。\n\nQ2：提示「服务类目需前置审批」？\nA：更换为与实际功能匹配且无需前置审批的类目，或补齐许可证后再提交。\n\nQ3：收不到工信部短信核验？\nA：确认负责人手机号无误、未拦截 106 开头短信；可在备案系统重新发送核验码，24 小时内完成。\n\nQ4：备案要多久？\nA：平台初审通常 1~3 个工作日，管局审核一般 5~20 个工作日，各省快慢不同。\n\nQ5：已经上线的小程序没备案怎么办？\nA：尽快在公众平台补办备案，未备案的新版本发布会被拦截；部分存量小程序会被限制搜索或新用户访问。\n\nQ6：后台接口需要额外备案吗？\nA：接口所用域名必须已完成网站备案（ICP 备案）并开启 HTTPS；本后台上传到已备案域名的子目录即可，共用该域名备案。"),
             array('小程序对接', '六、本后台接口与小程序调用速查',
                 '统一返回格式、接口清单、静态 JSON 与图片直链，复制即可在小程序 wx.request 中使用。',
-                "【统一响应格式】\n{ \"code\": 0, \"msg\": \"ok\", \"data\": {}, \"meta\": { \"time\": \"...\", \"timestamp\": 0 } }\n成功 code = 0，失败为非 0，data 为 null。\n\n【常用接口】\n· GET  api.php?r=mp/list                     接口列表 JSON（一键生成）\n· GET  api.php?r=mp/get&code=xxx&page=1&limit=20   读取文字接口数据\n· GET  api.php?r=mp/info&code=xxx            获取字段与说明\n· GET  api.php?r=mp/images&group=default     图片列表\n· GET  api.php?r=mp/guide                    备案教程列表\n· GET  api.php?r=mp/manifest                 完整接口清单\n\n【wx.request 示例】\nwx.request({\n  url: 'https://你的域名/admin/api.php?r=mp/get',\n  data: { code: 'notice', page: 1, limit: 20 },\n  success(res) {\n    if (res.data.code === 0) console.log(res.data.data.rows);\n  }\n});\n\n【非接口小程序（只读静态 JSON）】\n后台「静态 JSON 下载」一键生成 /data/xxx.json：\nwx.request({ url: 'https://你的域名/admin/data/notice.json', success: ... });\n\n【图片直链】\n后台「图片素材」上传后复制 URL，直接用于 <image src=\"...\"> 或 wx.downloadFile。")
+                "【固定根地址】\n前端 BASE_URL 只填：http://127.0.0.1\n· 接口：http://127.0.0.1/api/{接口编码}\n· 图片：http://127.0.0.1/uploads/xxx.jpg\n· 表格 JSON：http://127.0.0.1/data/{表名}.json\n· 预留视频接口：http://127.0.0.1/api/video 与 /api/video/{接口编码}\n\n【统一返回格式】\n{ \"code\": 0, \"msg\": \"ok\", \"data\": { \"rows\": [] }, \"meta\": { \"time\": \"...\" } }\n分页参数 page、limit，筛选参数 keyword、where[字段]、like[字段]。\n\n【一键接入小程序】\n在后台「接口清单生成」页可一键下载接口文档(.md)、api.js 或完整 ZIP 接入包，并复制面向 WorkBuddy、豆包工作、千问办公 的专用 AI 提示词，自动把接口融入小程序项目。\n\n【合法域名】\nrequest 与 downloadFile 合法域名均配置 http://127.0.0.1。")
         );
         foreach ($guides as $i => $g) {
             $db->run('INSERT INTO mp_guide (category,title,summary,content,sort,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
                 array($g[0], $g[1], $g[2], $g[3], (string)$i, '1', now_str(), now_str()));
-        }
-    }
-    $c = $db->one('SELECT COUNT(*) AS c FROM mp_dataset');
-    if ($c && intval($c['c']) === 0) {
-        $fields = array('title', 'content', 'sort', 'status');
-        $db->run('INSERT INTO mp_dataset (code,name,description,fields_json,row_count,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
-            array('demo_text', '示例文字接口', '演示如何配置文字数据并生成统一 JSON，可在后台直接修改或删除',
-                  json_encode($fields, JSON_UNESCAPED_UNICODE), '2', '1', now_str(), now_str()));
-        $dsid = $db->last_id();
-        foreach (array(
-            array('title' => '欢迎使用小程序轻量化后台', 'content' => '上传 PHP 服务器即可自动运行，支持角色权限管理。', 'sort' => '1', 'status' => '1'),
-            array('title' => '配置文字接口', 'content' => '支持 Excel / CSV 批量导入，一键生成接口清单与静态 JSON。', 'sort' => '2', 'status' => '1')
-        ) as $i => $row) {
-            $db->run('INSERT INTO mp_dataset_row (dataset_id,sort,data_json,create_time,update_time) VALUES (?,?,?,?,?)',
-                array((string)$dsid, (string)($i + 1), json_encode($row, JSON_UNESCAPED_UNICODE), now_str(), now_str()));
         }
     }
     $c = $db->one('SELECT COUNT(*) AS c FROM mp_image');
@@ -448,7 +444,7 @@ function load_linkmeng_markdown() {
         '3. **运行环境**：PHP 5.6 ~ 8.x，需开启 sqlite3 或 pdo_sqlite 扩展；Nginx 或 Apache（宝塔面板、LNMP 一键包均可）；admin/data/ 与 admin/uploads/ 需可写（权限 755）。',
         '4. **域名与备案**：大陆境内服务器绑定域名需完成 ICP 备案，小程序 wx.request 还需配置 HTTPS 合法域名；免备案可选中国香港或海外节点。',
         '5. **优惠与续费提示**：新客专享、首购特惠通常仅限未购买过对应产品的账号；部分低价活动机续费价格高于首购价，下单前请查看续费规则。',
-        '6. **早鸟备案期间使用提示**：如临时使用，确认图片和文字资源符合政策前提下，上传审核后可直接启用 https://j6f.cn 添加到微信小程序白名单，只需9.9一年。',
+        '6. **备案与白名单提示**：请确认小程序已完成备案，并将你的接口域名添加到微信小程序后台的 request 合法域名与 downloadFile 合法域名白名单。',
         '',
         '## 三、免责声明',
         '',
@@ -749,31 +745,12 @@ function mp_dataset_payload($db, $ds, $q) {
 }
 
 function mp_api_list($db) {
-    $base = mp_base_url();
-    $api = $base . '/api.php?r=';
-    $list = array(
-        array('name' => '接口列表 JSON', 'code' => 'mp/list', 'method' => 'GET', 'url' => $api . 'mp/list',
-              'params' => '', 'desc' => '返回全部已启用的文字接口清单与链接', 'type' => 'system'),
-        array('name' => '完整接口清单', 'code' => 'mp/manifest', 'method' => 'GET', 'url' => $api . 'mp/manifest',
-              'params' => '', 'desc' => '一次性返回文字接口、图片、备案教程与静态 JSON 地址', 'type' => 'system'),
-        array('name' => '图片素材列表', 'code' => 'mp/images', 'method' => 'GET', 'url' => $api . 'mp/images',
-              'params' => 'group=default&page=1&limit=20', 'desc' => '供小程序获取图片直链', 'type' => 'image'),
-        array('name' => '小程序备案教程', 'code' => 'mp/guide', 'method' => 'GET', 'url' => $api . 'mp/guide',
-              'params' => 'id=&category=', 'desc' => '获取备案教程列表或详情', 'type' => 'guide')
-    );
-    foreach ($db->all("SELECT * FROM mp_dataset WHERE status = '1' ORDER BY id") as $ds) {
-        $list[] = array('name' => $ds['name'], 'code' => $ds['code'], 'method' => 'GET',
-            'url' => $api . 'mp/get&code=' . $ds['code'],
-            'params' => 'page=1&limit=20&keyword=&where[字段]=值&like[字段]=值',
-            'desc' => $ds['description'] !== '' ? $ds['description'] : '文字接口数据查询',
-            'type' => 'dataset', 'fields' => mp_fields($ds),
-            'static_url' => (file_exists(DATA_DIR . '/' . $ds['code'] . '.json') ? $base . '/data/' . $ds['code'] . '.json' : ''));
-    }
-    return $list;
+    return j6f_api_list_root($db);
 }
 
 function mp_build_static($db, $codes) {
-    $base = mp_base_url();
+    $vc_rows = j6f_video_catalog($db)['rows'];
+    $base = j6f_public_base();
     if (!is_dir(DATA_DIR)) @mkdir(DATA_DIR, 0755, true);
     $targets = array();
     if (is_array($codes) && $codes) {
@@ -790,7 +767,7 @@ function mp_build_static($db, $codes) {
         $payload = mp_dataset_payload($db, $ds, $q);
         $file = DATA_DIR . '/' . $ds['code'] . '.json';
         $out = array('code' => 0, 'msg' => 'ok', 'data' => $payload,
-                     'meta' => array('time' => now_str(), 'timestamp' => time(), 'static' => true, 'api' => 'mp/get&code=' . $ds['code']));
+                     'meta' => array('time' => now_str(), 'timestamp' => time(), 'static' => true, 'api' => 'api/' . $ds['code'], 'base' => $base));
         if (@file_put_contents($file, json_encode($out, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) === false) {
             return array('success' => false, 'msg' => '写入失败，请检查 data/ 目录写权限：' . $file);
         }
@@ -804,7 +781,8 @@ function mp_build_static($db, $codes) {
     @file_put_contents(DATA_DIR . '/api_manifest.json',
         json_encode(array('code' => 0, 'msg' => 'ok', 'data' => array(
             'base' => $base, 'apis' => $list,
-            'images' => $db->all('SELECT id,name,group_name,url,ext,size,create_time FROM mp_image ORDER BY id DESC'),
+            'images' => array_map(function ($r) { return j6f_image_public_item($r); }, $db->all('SELECT * FROM mp_image ORDER BY id DESC')),
+            'videos' => $vc_rows,
             'guides' => $db->all("SELECT id,category,title,summary,create_time FROM mp_guide WHERE status='1' ORDER BY sort,id")
         ), 'meta' => array('time' => now_str(), 'timestamp' => time())), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
     return array('success' => true, 'msg' => '已生成 ' . count($built) . ' 个静态 JSON 文件', 'files' => $built,
@@ -953,10 +931,12 @@ function nav_menus($db, $user) {
     $all = array(
         array('id' => 'home', 'name' => '首页', 'icon' => 'fa fa-home', 'url' => '/admin/home', 'type' => 'item'),
         array('id' => 'mpdata', 'name' => '小程序数据', 'icon' => 'fa fa-weixin', 'children' => array(
-            array('id' => 'mp_dataset', 'name' => '文字接口配置', 'url' => '/admin/mp_dataset/index', 'perm' => 'mp:dataset:index'),
             array('id' => 'mp_apilist', 'name' => '接口清单生成', 'url' => '/admin/mp_apilist/index', 'perm' => 'mp:apilist:index'),
-            array('id' => 'mp_static', 'name' => '静态 JSON 下载', 'url' => '/admin/mp_static/index', 'perm' => 'mp:static:index'),
+            array('id' => 'mp_static', 'name' => '静态 JSON', 'url' => '/admin/mp_static/index', 'perm' => 'mp:static:index'),
             array('id' => 'mp_images', 'name' => '图片素材', 'url' => '/admin/mp_images/index', 'perm' => 'mp:images:index'),
+            array('id' => 'mp_feedback', 'name' => j6f_feedback_menu_title($db), 'url' => '/admin/mp_feedback/index', 'perm' => 'mp:feedback:index'),
+            array('id' => 'mp_download', 'name' => '一键下载', 'url' => '/admin/mp_download/index', 'perm' => 'mp:download:index'),
+            array('id' => 'mp_plan', 'name' => '账号套餐与到期', 'url' => '/admin/mp_plan/index', 'perm' => 'mp:plan:index'),
         )),
         array('id' => 'mpguide', 'name' => '备案助手', 'icon' => 'fa fa-book', 'children' => array(
             array('id' => 'mp_guide', 'name' => '小程序备案教程', 'url' => '/admin/mp_guide/index', 'perm' => 'mp:guide:index'),
@@ -1322,6 +1302,8 @@ function portal_article($db, $kind, $id) {
     return $out;
 }
 
+require_once __DIR__ . '/mp_extra.php';
+
 /* ---------------- 路由分发 ---------------- */
 try {
     init_db();
@@ -1329,7 +1311,7 @@ try {
     if ($r === '' && !empty($_SERVER['PATH_INFO'])) {
         $r = trim($_SERVER['PATH_INFO'], '/');
     }
-    $r = preg_replace('/^api\//', '', $r);
+    $r = j6f_normalize_route($r, $_GET);
     $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
 
     if ($method === 'GET') {
@@ -1348,6 +1330,14 @@ try {
             $_SESSION['user'] = null;
             $_SESSION['captcha'] = null;
             ok('已退出登录');
+        }
+        if ($r === 'feedback') {
+            $db = new RDB();
+            j6f_handle_feedback_public_get($db);
+        }
+        if (strpos($r, 'open/') === 0) {
+            $db = new RDB();
+            j6f_handle_clean_public($r, $db);
         }
         /* 前台首页公开接口（只读、字段白名单，不返回任何后台权限数据） */
         if (strpos($r, 'portal') === 0) {
@@ -1370,20 +1360,15 @@ try {
         }
         /* 小程序公开只读接口：统一 {code,msg,data,meta} 格式，无需登录
            导出/下载/模板属于需登录的后台路由，不能落入此分支 */
-        $mp_admin_get = array('mp/export/csv', 'mp/static/download', 'mp/template/csv');
+        $mp_admin_get = array('mp/static/download', 'mp/doc/download', 'mp/ct/template', 'mp/ct/export', 'mp/download/bundle');
         if (strpos($r, 'mp/') === 0 && strpos($r, 'mp/admin/') !== 0 && !in_array($r, $mp_admin_get, true)) {
             $db = new RDB();
+            if ($r === 'mp/video') j6f_handle_clean_public('open/video', $db);
             if ($r === 'mp/list') {
                 mp_log($db, 'mp/list', http_build_query($_GET), 0);
                 mp_ok(mp_api_list($db), 'ok', array('api' => 'mp/list'));
             }
-            if ($r === 'mp/manifest') {
-                $base = mp_base_url();
-                mp_ok(array('base' => $base, 'apis' => mp_api_list($db),
-                    'images' => $db->all('SELECT id,name,group_name,url,ext,size,create_time FROM mp_image ORDER BY id DESC'),
-                    'guides' => $db->all("SELECT id,category,title,summary,create_time FROM mp_guide WHERE status='1' ORDER BY sort,id")),
-                    'ok', array('api' => 'mp/manifest'));
-            }
+            if ($r === 'mp/manifest') j6f_handle_clean_public('open/manifest', $db);
             if ($r === 'mp/get' || $r === 'mp/info') {
                 $code = isset($_GET['code']) ? $_GET['code'] : '';
                 $ds = mp_ds_by_code($db, $code);
@@ -1394,24 +1379,13 @@ try {
                 if ($r === 'mp/info') {
                     mp_ok(array('code' => $ds['code'], 'name' => $ds['name'], 'description' => $ds['description'],
                         'fields' => mp_fields($ds), 'row_count' => intval($db->one('SELECT COUNT(*) AS c FROM mp_dataset_row WHERE dataset_id=?', array($ds['id']))['c']),
-                        'url' => mp_base_url() . '/api.php?r=mp/get&code=' . $ds['code']),
+                        'url' => j6f_public_base() . '/api/' . $ds['code'], 'static_url' => j6f_public_base() . '/data/' . $ds['code'] . '.json'),
                         'ok', array('api' => 'mp/info'));
                 }
                 mp_log($db, $ds['code'], http_build_query($_GET), 0);
                 mp_ok(mp_dataset_payload($db, $ds, $_GET), 'ok', array('api' => 'mp/get', 'code' => $ds['code']));
             }
-            if ($r === 'mp/images') {
-                $where = array(); $params = array();
-                $group = isset($_GET['group']) ? trim((string)$_GET['group']) : '';
-                if ($group !== '' && $group !== 'all') { $where[] = 'group_name = ?'; $params[] = $group; }
-                $w = $where ? (' WHERE ' . implode(' AND ', $where)) : '';
-                $page = max(1, intval(isset($_GET['page']) ? $_GET['page'] : 1));
-                $limit = max(1, min(100, intval(isset($_GET['limit']) ? $_GET['limit'] : 20)));
-                $total = intval($db->one('SELECT COUNT(*) AS c FROM mp_image' . $w, $params)['c']);
-                $rows = $db->all('SELECT id,name,group_name,url,ext,size,create_time FROM mp_image' . $w . ' ORDER BY id DESC LIMIT ? OFFSET ?',
-                    array_merge($params, array($limit, ($page - 1) * $limit)));
-                mp_ok(array('total' => $total, 'page' => $page, 'limit' => $limit, 'rows' => $rows), 'ok', array('api' => 'mp/images'));
-            }
+            if ($r === 'mp/images') j6f_handle_clean_public('open/images', $db);
             if ($r === 'mp/guide') {
                 $id = isset($_GET['id']) ? trim((string)$_GET['id']) : '';
                 $cat = isset($_GET['category']) ? trim((string)$_GET['category']) : '';
@@ -1438,6 +1412,7 @@ try {
         }
         require_auth();
         $db = new RDB();
+        j6f_handle_admin_get($r, $db);
         if ($r === 'menu') {
             $u = $_SESSION['user'];
             ok(array('user' => array('name' => $u['realname'], 'username' => $u['username'], 'dept' => '研发部门'),
@@ -1445,55 +1420,27 @@ try {
                      'super_admin' => is_super_admin($db, $u)));
         }
         /* 小程序管理后台只读接口 */
-        if ($r === 'mp/admin/datasets') {
-            require_perm($db, 'mp:dataset:index');
-            $rows = $db->all('SELECT d.*, (SELECT COUNT(*) FROM mp_dataset_row r WHERE r.dataset_id = d.id) AS real_count FROM mp_dataset d ORDER BY d.id DESC');
-            foreach ($rows as &$d) {
-                $d['fields'] = mp_fields($d);
-                $d['api_url'] = mp_base_url() . '/api.php?r=mp/get&code=' . $d['code'];
-                $d['static_url'] = mp_base_url() . '/data/' . $d['code'] . '.json';
-                $d['static_exists'] = file_exists(DATA_DIR . '/' . $d['code'] . '.json') ? '1' : '0';
-            }
-            unset($d);
-            ok(array('rows' => $rows, 'total' => count($rows), 'base_url' => mp_base_url()));
-        }
-        if ($r === 'mp/admin/rows') {
-            require_perm($db, 'mp:dataset:index');
-            $ds = mp_ds_by_code($db, isset($_GET['code']) ? $_GET['code'] : '');
-            if (!$ds) err('接口不存在');
-            ok(mp_dataset_payload($db, $ds, $_GET));
-        }
         if ($r === 'mp/admin/images') {
             require_perm($db, 'mp:images:index');
-            $rows = $db->all('SELECT * FROM mp_image ORDER BY id DESC');
-            ok(array('rows' => $rows, 'total' => count($rows)));
+            j6f_sync_orphan_images($db);
+            $rows = array();
+            foreach ($db->all('SELECT * FROM mp_image ORDER BY id DESC') as $r0) {
+                $item = $r0;
+                $item['preview_url'] = j6f_image_preview_url($r0);
+                $item['url'] = j6f_image_public_url($r0);
+                $rows[] = $item;
+            }
+            ok(array('rows' => $rows, 'total' => count($rows), 'base_url' => j6f_public_base(),
+                'my_plan' => j6f_plan_status($db, $_SESSION['user'])));
         }
         if ($r === 'mp/admin/guides') {
             require_perm($db, 'mp:guide:index');
             $rows = $db->all('SELECT * FROM mp_guide ORDER BY sort, id');
-            ok(array('rows' => $rows, 'total' => count($rows), 'public_url' => mp_base_url() . '/api.php?r=mp/guide'));
+            ok(array('rows' => $rows, 'total' => count($rows), 'public_url' => j6f_public_base() . '/api/guide'));
         }
         if ($r === 'mp/admin/apilog') {
             require_perm($db, 'mp:apilist:index');
             ok(array('rows' => $db->all('SELECT * FROM mp_apilog ORDER BY id DESC LIMIT 50')));
-        }
-        if ($r === 'mp/export/csv') {
-            require_perm($db, 'mp:dataset:index');
-            $ds = mp_ds_by_code($db, isset($_GET['code']) ? $_GET['code'] : '');
-            if (!$ds) err('接口不存在');
-            $payload = mp_dataset_payload($db, $ds, array('page' => 1, 'limit' => 500));
-            $fields = $payload['fields'];
-            $esc = function ($v) { return '"' . str_replace('"', '""', (string)$v) . '"'; };
-            $lines = array(implode(',', array_map($esc, $fields)));
-            foreach ($payload['rows'] as $row) {
-                $cells = array();
-                foreach ($fields as $f) $cells[] = $esc(isset($row[$f]) ? $row[$f] : '');
-                $lines[] = implode(',', $cells);
-            }
-            header('Content-Type: text/csv; charset=utf-8');
-            header('Content-Disposition: attachment; filename="' . $ds['code'] . '.csv"');
-            echo "\xEF\xBB\xBF" . implode("\r\n", $lines);
-            exit;
         }
         if ($r === 'mp/static/download') {
             require_perm($db, 'mp:static:index');
@@ -1504,13 +1451,6 @@ try {
             header('Content-Type: application/json; charset=utf-8');
             header('Content-Disposition: attachment; filename="' . $name . '"');
             echo file_get_contents($f);
-            exit;
-        }
-        if ($r === 'mp/template/csv') {
-            require_perm($db, 'mp:dataset:index');
-            header('Content-Type: text/csv; charset=utf-8');
-            header('Content-Disposition: attachment; filename="import_template.csv"');
-            echo "\xEF\xBB\xBF" . '"标题","内容","排序","状态"' . "\r\n" . '"第一条文字数据","这里填写正文内容","1","1"' . "\r\n";
             exit;
         }
         if ($r === 'dashboard') {
@@ -1581,6 +1521,14 @@ try {
 
     /* POST */
     $body = body_json();
+    /* 公开提交：意见反馈 / 留言板 POST /api/feedback（免登录） */
+    if ($r === 'open/feedback' || $r === 'feedback' || $r === 'api/feedback' || $r === 'open/api') {
+        $fbQCode = isset($_GET['code']) ? (string)$_GET['code'] : '';
+        $fbDb = new RDB();
+        if ($r !== 'open/api' || j6f_is_feedback_slug($fbDb, $fbQCode)) {
+            j6f_handle_feedback_public_post($fbDb, array_merge($_POST, $body));
+        }
+    }
     if ($r === 'login') {
         $code = strtolower(trim(isset($body['captcha']) ? $body['captcha'] : ''));
         $expected = isset($_SESSION['captcha']) ? $_SESSION['captcha'] : '';
@@ -1613,143 +1561,11 @@ try {
 
     require_auth();
     $db = new RDB();
+    j6f_handle_admin_post($r, $body, $db);
+    if (function_exists('j6f_ct_handle_admin_post') && j6f_ct_handle_admin_post($r, $body, $db)) exit;
     if (strpos($r, 'mp/') === 0 && strpos($r, 'mp/admin/') !== 0) {
         $p = $_POST;
         $f = $_FILES;
-        if ($r === 'mp/dataset/save') {
-            require_perm($db, 'mp:dataset:index');
-            $id = isset($body['id']) ? trim((string)$body['id']) : '';
-            $code = mp_safe_code(isset($body['code']) ? $body['code'] : '');
-            if ($code === '') err('接口标识只能由小写字母、数字、下划线、短横线组成，且以字母或数字开头');
-            $name = trim((string)(isset($body['name']) ? $body['name'] : ''));
-            if ($name === '') err('请填写接口名称');
-            $desc = trim((string)(isset($body['description']) ? $body['description'] : ''));
-            $status = (isset($body['status']) && strval($body['status']) === '0') ? '0' : '1';
-            $fields = isset($body['fields']) ? $body['fields'] : array();
-            if (is_string($fields)) $fields = json_decode($fields, true);
-            if (!is_array($fields)) $fields = array();
-            $fields = array_values(array_unique(array_filter(array_map(function ($x) { return trim((string)$x); }, $fields), function ($x) { return $x !== ''; })));
-            $dup = $db->one('SELECT id FROM mp_dataset WHERE code = ?' . ($id !== '' ? ' AND id <> ?' : ''),
-                $id !== '' ? array($code, intval($id)) : array($code));
-            if ($dup) err('接口标识已存在：' . $code);
-            $fjson = json_encode($fields, JSON_UNESCAPED_UNICODE);
-            if ($id !== '') {
-                $db->run('UPDATE mp_dataset SET code=?, name=?, description=?, status=?, fields_json=?, update_time=? WHERE id=?',
-                    array($code, $name, $desc, $status, $fjson, now_str(), intval($id)));
-                ok('接口已更新', array('id' => intval($id), 'code' => $code));
-            }
-            $db->run('INSERT INTO mp_dataset (code,name,description,fields_json,row_count,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
-                array($code, $name, $desc, $fjson, '0', $status, now_str(), now_str()));
-            ok('接口已创建', array('id' => $db->last_id(), 'code' => $code));
-        }
-        if ($r === 'mp/dataset/delete') {
-            require_perm($db, 'mp:dataset:index');
-            $ids = isset($body['ids']) ? (array)$body['ids'] : array();
-            $n = 0;
-            foreach ($ids as $id) {
-                if (!ctype_digit((string)$id)) continue;
-                $ds = $db->one('SELECT * FROM mp_dataset WHERE id = ?', array(intval($id)));
-                if (!$ds) continue;
-                $db->run('DELETE FROM mp_dataset_row WHERE dataset_id = ?', array((string)$ds['id']));
-                $db->run('DELETE FROM mp_dataset WHERE id = ?', array(intval($id)));
-                $f = DATA_DIR . '/' . $ds['code'] . '.json';
-                if (file_exists($f)) @unlink($f);
-                $n++;
-            }
-            ok('已删除 ' . $n . ' 个接口');
-        }
-        if ($r === 'mp/import') {
-            require_perm($db, 'mp:dataset:index');
-            $name = trim((string)(isset($p['name']) ? $p['name'] : (isset($body['name']) ? $body['name'] : '')));
-            $code = mp_safe_code(isset($p['code']) ? $p['code'] : (isset($body['code']) ? $body['code'] : ''));
-            $mode = isset($p['mode']) ? $p['mode'] : (isset($body['mode']) ? $body['mode'] : 'replace');
-            $has_header = isset($p['has_header']) ? strval($p['has_header']) : (isset($body['has_header']) ? strval($body['has_header']) : '1');
-            $has_header = !($has_header === '0' || $has_header === 'false');
-            $desc = trim((string)(isset($p['description']) ? $p['description'] : (isset($body['description']) ? $body['description'] : '')));
-            $raw = ''; $filename = '';
-            if (isset($f['file']) && is_array($f['file']) && intval($f['file']['error']) === 0) {
-                $raw = file_get_contents($f['file']['tmp_name']);
-                $filename = $f['file']['name'];
-            } elseif (isset($body['content'])) {
-                $raw = (string)$body['content'];
-                $filename = isset($body['filename']) ? (string)$body['filename'] : 'paste.tsv';
-            } elseif (isset($p['content'])) {
-                $raw = (string)$p['content'];
-                $filename = isset($p['filename']) ? (string)$p['filename'] : 'paste.tsv';
-            } else {
-                err('请选择表格文件或粘贴表格内容');
-            }
-            $parsed = mp_table_to_rows($raw, $filename, $has_header);
-            if (!$parsed['rows']) err('未解析到有效数据行，请检查表头与内容');
-            if ($code === '') $code = 'api_' . substr(rand_hex(8), 0, 8);
-            $ds = mp_ds_by_code($db, $code);
-            if ($ds) {
-                $id = $ds['id'];
-                $db->run('UPDATE mp_dataset SET name=?, description=?, fields_json=?, status=?, update_time=? WHERE id=?',
-                    array($name !== '' ? $name : $ds['name'], $desc !== '' ? $desc : $ds['description'],
-                          json_encode($parsed['fields'], JSON_UNESCAPED_UNICODE), '1', now_str(), $id));
-                if ($mode !== 'append') $db->run('DELETE FROM mp_dataset_row WHERE dataset_id = ?', array((string)$id));
-                $start = intval($db->one('SELECT COUNT(*) AS c FROM mp_dataset_row WHERE dataset_id=?', array((string)$id))['c']);
-            } else {
-                $db->run('INSERT INTO mp_dataset (code,name,description,fields_json,row_count,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
-                    array($code, $name !== '' ? $name : $code, $desc, json_encode($parsed['fields'], JSON_UNESCAPED_UNICODE),
-                          '0', '1', now_str(), now_str()));
-                $id = $db->last_id();
-                $start = 0;
-            }
-            foreach ($parsed['rows'] as $i => $row) {
-                $db->run('INSERT INTO mp_dataset_row (dataset_id,sort,data_json,create_time,update_time) VALUES (?,?,?,?,?)',
-                    array((string)$id, (string)($start + $i + 1), json_encode($row, JSON_UNESCAPED_UNICODE), now_str(), now_str()));
-            }
-            $cnt = intval($db->one('SELECT COUNT(*) AS c FROM mp_dataset_row WHERE dataset_id=?', array((string)$id))['c']);
-            $db->run('UPDATE mp_dataset SET row_count=? WHERE id=?', array((string)$cnt, $id));
-            ok('导入成功：' . count($parsed['rows']) . ' 行，字段 ' . count($parsed['fields']) . ' 个',
-                array('code' => $code, 'id' => $id, 'rows' => count($parsed['rows']), 'fields' => $parsed['fields']));
-        }
-        if ($r === 'mp/row/save') {
-            require_perm($db, 'mp:dataset:index');
-            $ds = mp_ds_by_code($db, isset($body['code']) ? $body['code'] : '');
-            if (!$ds) err('接口不存在');
-            $id = isset($body['id']) ? trim((string)$body['id']) : '';
-            $data = isset($body['row']) && is_array($body['row']) ? $body['row'] : array();
-            $clean = array();
-            foreach ($data as $k => $v) {
-                if ($k === '_id' || $k === 'id') continue;
-                $clean[trim((string)$k)] = is_scalar($v) || $v === null ? (string)$v : json_encode($v, JSON_UNESCAPED_UNICODE);
-            }
-            $j = json_encode($clean, JSON_UNESCAPED_UNICODE);
-            if ($id !== '' && ctype_digit($id)) {
-                $db->run('UPDATE mp_dataset_row SET data_json=?, update_time=? WHERE id=? AND dataset_id=?',
-                    array($j, now_str(), intval($id), (string)$ds['id']));
-            } else {
-                $sort = intval($db->one('SELECT COUNT(*) AS c FROM mp_dataset_row WHERE dataset_id=?', array((string)$ds['id']))['c']) + 1;
-                $db->run('INSERT INTO mp_dataset_row (dataset_id,sort,data_json,create_time,update_time) VALUES (?,?,?,?,?)',
-                    array((string)$ds['id'], (string)$sort, $j, now_str(), now_str()));
-            }
-            $cnt = intval($db->one('SELECT COUNT(*) AS c FROM mp_dataset_row WHERE dataset_id=?', array((string)$ds['id']))['c']);
-            $db->run('UPDATE mp_dataset SET row_count=?, update_time=? WHERE id=?', array((string)$cnt, now_str(), $ds['id']));
-            ok('数据已保存');
-        }
-        if ($r === 'mp/row/delete') {
-            require_perm($db, 'mp:dataset:index');
-            $ds = mp_ds_by_code($db, isset($body['code']) ? $body['code'] : '');
-            if (!$ds) err('接口不存在');
-            $ids = isset($body['ids']) ? (array)$body['ids'] : array();
-            $n = 0;
-            foreach ($ids as $id) {
-                if (!ctype_digit((string)$id)) continue;
-                $db->run('DELETE FROM mp_dataset_row WHERE id=? AND dataset_id=?', array(intval($id), (string)$ds['id']));
-                $n++;
-            }
-            $cnt = intval($db->one('SELECT COUNT(*) AS c FROM mp_dataset_row WHERE dataset_id=?', array((string)$ds['id']))['c']);
-            $db->run('UPDATE mp_dataset SET row_count=? WHERE id=?', array((string)$cnt, $ds['id']));
-            ok('已删除 ' . $n . ' 行');
-        }
-        if ($r === 'mp/static/build') {
-            require_perm($db, 'mp:static:index');
-            $codes = isset($body['codes']) && is_array($body['codes']) ? $body['codes'] : null;
-            out_json(mp_build_static($db, $codes));
-        }
         if ($r === 'mp/upload') {
             require_perm($db, 'mp:images:index');
             $file = isset($f['file']) ? $f['file'] : (isset($f['image']) ? $f['image'] : null);
@@ -1759,27 +1575,41 @@ try {
             $allow = array('jpg', 'jpeg', 'png', 'gif', 'webp');
             if (!in_array($ext, $allow, true)) err('仅支持 jpg / png / gif / webp 图片');
             if (function_exists('getimagesize') && !@getimagesize($file['tmp_name'])) err('文件内容不是有效图片');
-            $sub = date('Ym');
-            $dir = UPLOAD_DIR . '/' . $sub;
-            if (!is_dir($dir) && !@mkdir($dir, 0755, true)) err('无法创建 uploads 目录，请检查写权限');
-            $fname = rand_hex(16) . '.' . $ext;
-            $dest = $dir . '/' . $fname;
+            j6f_assert_plan_write($db, $_SESSION['user'], 'image_upload');
+            if (!is_dir(UPLOAD_DIR) && !@mkdir(UPLOAD_DIR, 0755, true)) err('无法创建 uploads 目录，请检查写权限');
+            /* 扁平存放 + 128 位随机哈希文件名，对外固定为 http://127.0.0.1/uploads/xxx.jpg */
+            do { $fname = bin2hex(j6f_random_bytes16()) . '.' . $ext; } while (file_exists(UPLOAD_DIR . '/' . $fname));
+            $dest = UPLOAD_DIR . '/' . $fname;
             if (!@move_uploaded_file($file['tmp_name'], $dest)) {
                 if (!@rename($file['tmp_name'], $dest)) err('图片保存失败，请检查 uploads/ 目录写权限');
             }
-            $path = 'uploads/' . $sub . '/' . $fname;
-            $url = mp_base_url() . '/' . $path;
+            $path = 'uploads/' . $fname;
+            $url = j6f_public_base() . '/' . $path;
             $group = trim((string)(isset($p['group']) ? $p['group'] : (isset($body['group']) ? $body['group'] : 'default')));
             if ($group === '') $group = 'default';
             $name = trim((string)(isset($p['name']) ? $p['name'] : ''));
             if ($name === '') $name = pathinfo($file['name'], PATHINFO_FILENAME);
-            $db->run('INSERT INTO mp_image (name,group_name,path,url,ext,size,create_time) VALUES (?,?,?,?,?,?,?)',
-                array($name, $group, $path, $url, $ext, (string)intval($file['size']), now_str()));
-            $row = $db->one('SELECT * FROM mp_image WHERE id = ?', array($db->last_id()));
-            ok('图片上传成功', array('row' => $row));
+            $owner = isset($_SESSION['user']['username']) ? (string)$_SESSION['user']['username'] : '';
+            $size = (int)@filesize($dest);
+            try {
+                $db->run('INSERT INTO mp_image (name,group_name,path,url,ext,size,owner,create_time) VALUES (?,?,?,?,?,?,?,?)',
+                    array($name, $group, $path, $url, $ext, (string)$size, $owner, now_str()));
+                $row = $db->one('SELECT * FROM mp_image WHERE id = ?', array($db->last_id()));
+            } catch (Exception $ex) {
+                $row = false;
+                $up_err = $ex->getMessage();
+            }
+            if (!$row) {
+                @unlink($dest);
+                err(isset($up_err) ? $up_err : '图片未写入数据库，已回滚磁盘文件');
+            }
+            $row['preview_url'] = j6f_image_preview_url($row);
+            $row['url'] = j6f_image_public_url($row);
+            ok(array('msg' => '图片上传成功并已落库', 'row' => $row, 'db_saved' => 1));
         }
         if ($r === 'mp/image/delete') {
             require_perm($db, 'mp:images:index');
+            j6f_assert_plan_write($db, $_SESSION['user'], 'delete');
             $ids = isset($body['ids']) ? (array)$body['ids'] : array();
             $n = 0;
             foreach ($ids as $id) {
@@ -1795,6 +1625,7 @@ try {
         }
         if ($r === 'mp/guide/save') {
             require_perm($db, 'mp:guide:index');
+            j6f_assert_plan_write($db, $_SESSION['user'], 'guide_save');
             $id = isset($body['id']) ? trim((string)$body['id']) : '';
             $title = trim((string)(isset($body['title']) ? $body['title'] : ''));
             if ($title === '') err('请填写教程标题');
@@ -1814,6 +1645,7 @@ try {
         }
         if ($r === 'mp/guide/delete') {
             require_perm($db, 'mp:guide:index');
+            j6f_assert_plan_write($db, $_SESSION['user'], 'delete');
             $ids = isset($body['ids']) ? (array)$body['ids'] : array();
             $n = 0;
             foreach ($ids as $id) {

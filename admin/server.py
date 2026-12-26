@@ -7,6 +7,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from socketserver import TCPServer
 import db
 import mp_api
+import mp_extra
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -42,7 +43,7 @@ def load_linkmeng_markdown():
 3. **运行环境**：PHP 5.6 ~ 8.x，需开启 sqlite3 或 pdo_sqlite 扩展；Nginx 或 Apache（宝塔面板、LNMP 一键包均可）；admin/data/ 与 admin/uploads/ 需可写（权限 755）。
 4. **域名与备案**：大陆境内服务器绑定域名需完成 ICP 备案，小程序 wx.request 还需配置 HTTPS 合法域名；免备案可选中国香港或海外节点。
 5. **优惠与续费提示**：新客专享、首购特惠通常仅限未购买过对应产品的账号；部分低价活动机续费价格高于首购价，下单前请查看续费规则。
-6. **早鸟备案期间使用提示**：如临时使用，确认图片和文字资源符合政策前提下，上传审核后可直接启用 https://j6f.cn 添加到微信小程序白名单，只需9.9一年。
+6. **备案与白名单提示**：请确认小程序已完成备案，并将你的接口域名添加到微信小程序后台的 request 合法域名与 downloadFile 合法域名白名单。
 
 ## 三、免责声明
 
@@ -476,19 +477,64 @@ class Handler(BaseHTTPRequestHandler):
                         return
                 finally:
                     conn.close()
+            # 公开根路径接口：http://127.0.0.1/api/{接口编码}、/api/video、/api/video/{code} 等
+            clean_r = None
+            if path in ("/api/video", "/api/video/"):
+                clean_r = "open/video"
+            else:
+                m_vid = re.match(r"^/api/video/([a-z0-9][a-z0-9_-]*)/?$", path, re.I)
+                if m_vid:
+                    clean_r = "open/video"
+                    qs["code"] = [m_vid.group(1).lower()]
+                else:
+                    m_one = re.match(r"^/api/([a-z0-9][a-z0-9_-]*)/?$", path)
+                    admin_top = {"session", "captcha", "login", "logout", "dashboard", "menu", "options", "tree",
+                                 "export", "cache", "role", "password", "unlock", "loginlog", "list", "save", "delete", "mp"}
+                    if m_one and m_one.group(1).lower() not in admin_top:
+                        seg = m_one.group(1).lower()
+                        clean_r = ("open/" + seg) if seg in mp_extra.RESERVED_CODES else "open/api"
+                        if clean_r == "open/api":
+                            qs["code"] = [seg]
+            if clean_r:
+                conn = db.connect()
+                try:
+                    if mp_extra.handle_clean_get(self, clean_r, qs, sess, conn):
+                        return
+                finally:
+                    conn.close()
+                return
 
         if path.startswith("/data/") or path.startswith("/uploads/"):
-            rel = path.lstrip("/")
-            full = os.path.normpath(os.path.join(BASE_DIR, rel))
-            ext = os.path.splitext(full)[1].lower()
-            if full.startswith(BASE_DIR + os.sep) and os.path.isfile(full) \
-                    and (path.startswith("/uploads/") or ext == ".json"):
-                ctype = {".json": "application/json; charset=utf-8", ".png": "image/png",
-                         ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
-                         ".webp": "image/webp"}.get(ext, "application/octet-stream")
-                with open(full, "rb") as f:
-                    self._send(f.read(), ctype)
+            is_upload = path.startswith("/uploads/")
+            sub = path.split("/", 2)[2]
+            roots = ([mp_api.UPLOAD_DIR, os.path.join(BASE_DIR, "uploads")] if is_upload
+                     else [mp_api.DATA_DIR, os.path.join(BASE_DIR, "data")])
+            ext = os.path.splitext(sub)[1].lower()
+            served = False
+            for root in roots:
+                root_abs = os.path.abspath(root)
+                cand = os.path.normpath(os.path.join(root_abs, sub))
+                if (cand.startswith(root_abs + os.sep) and os.path.isfile(cand)
+                        and (is_upload or ext == ".json")):
+                    ctype = {".json": "application/json; charset=utf-8", ".png": "image/png",
+                             ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+                             ".webp": "image/webp"}.get(ext, "application/octet-stream")
+                    with open(cand, "rb") as f:
+                        self._send(f.read(), ctype)
+                    served = True
+                    break
+            if served:
                 return
+            # 静态 JSON 尚未生成时自动从共用数据库动态回源，URL 结构保持 /data/{表名}.json
+            m_json = re.match(r"^/data/([a-z0-9][a-z0-9_-]*)\.json$", path, re.I)
+            if m_json:
+                qs["name"] = [m_json.group(1).lower()]
+                conn = db.connect()
+                try:
+                    if mp_extra.handle_clean_get(self, "open/json", qs, sess, conn):
+                        return
+                finally:
+                    conn.close()
             self._send("Not Found", "text/plain; charset=utf-8", 404)
             return
 
@@ -610,11 +656,33 @@ class Handler(BaseHTTPRequestHandler):
             self._send(html, "text/html; charset=utf-8",
                        extra_headers={"Set-Cookie": f"RY_SESSION={tok}; Path=/; Max-Age={SESSION_TTL}"})
 
+    def _is_fb_slug_conn(self, slug):
+        try:
+            conn = db.connect()
+            try:
+                return mp_extra.is_feedback_slug_db(conn, slug)
+            finally:
+                conn.close()
+        except Exception:
+            return slug == "feedback"
+
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         tok, sess = get_session(self)
         body = self._json_body()
+
+        # 公开提交：意见反馈/留言板 POST http://127.0.0.1/api/feedback（或自定义英文标识）
+        m_fb = re.match(r"^/api/([a-z0-9][a-z0-9_-]*)/?$", path, re.I)
+        fb_route = path in ("/api/feedback", "/api/feedback/", "/api/open/feedback") or (
+            m_fb and self._is_fb_slug_conn(m_fb.group(1).lower()))
+        if fb_route:
+            conn = db.connect()
+            try:
+                if mp_extra.handle_feedback_public_post(self, body, sess, conn):
+                    return
+            finally:
+                conn.close()
 
         if path.startswith("/api/mp/"):
             conn = db.connect()
@@ -780,7 +848,7 @@ class Handler(BaseHTTPRequestHandler):
             {"id": "wechat", "name": "微信应用", "icon": "fa fa-weixin", "children": [
                 {"id": "wall", "name": "现场抽奖", "url": "/admin/wall/index"},
             ]},
-            {"id": "official", "name": "官方网站", "icon": "fa fa-send", "url": "http://www.j6f.cn", "blank": True},
+            {"id": "official", "name": "官方网站", "icon": "fa fa-send", "url": "http://127.0.0.1", "blank": True},
         ]
 
 

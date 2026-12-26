@@ -93,9 +93,11 @@
             website: "/admin/website/index",
             webcat: "/admin/webcat/index", webpos: "/admin/webpos/index",
             wall: "/admin/wall/index",
-            mp_dataset: "/admin/mp_dataset/index", mp_apilist: "/admin/mp_apilist/index",
+            mp_apilist: "/admin/mp_apilist/index",
             mp_static: "/admin/mp_static/index", mp_images: "/admin/mp_images/index",
-            mp_guide: "/admin/mp_guide/index"
+            mp_guide: "/admin/mp_guide/index", mp_plan: "/admin/mp_plan/index",
+            mp_feedback: "/admin/mp_feedback/index",
+            mp_download: "/admin/mp_download/index"
         };
         return map[mod] || "";
     }
@@ -233,15 +235,14 @@
             });
         };
         $("#btnDoc").onclick = function () {
-            modal("使用说明", '<p style="line-height:1.9;margin:0">本系统为<b>小程序轻量化后台</b>（微信绿），上传 PHP 服务器即自动建库运行。<br>' +
-                '· 登录账号 <b>ceshi</b> / 密码 <b>123456</b>，验证码必填，点击图片可刷新<br>' +
-                '· <b>文字接口配置</b>：新建简洁文字接口，支持 Excel / CSV / 粘贴表格批量导入<br>' +
-                '· <b>接口清单生成</b>：一键生成接口列表 JSON 与批量接口链接，统一 <code>{code,msg,data,meta}</code> 格式<br>' +
-                '· <b>静态 JSON 下载</b>：批量生成 <code>/data/XXX.json</code> 供非接口小程序直接读取<br>' +
-                '· <b>图片素材</b>：上传图片并返回可直接用于小程序 <code>&lt;image&gt;</code> 的直链<br>' +
-                '· <b>小程序备案教程</b>：内置完整备案流程与材料清单，支持后台编辑与小程序调用<br>' +
-                '· 权限管理 → 角色管理 → 菜单权限，可按角色控制后台菜单与操作权限<br>' +
-                '· 所有数据实时写入 <code>data/ruoyi.db</code>，无需 Python 与第三方依赖</p>',
+            modal("使用说明（固定根域名版）", '<p style="line-height:1.9;margin:0">本系统为<b>小程序轻量化后台</b>，固定公开基础地址 <code>http://127.0.0.1</code>（BASE_URL 只需填根域名），所有项目共用后端与同一个 SQLite 数据库：<br>' +
+                '· <b>三类根路径</b>：接口 <code>/api/{接口编码}</code>、图片 <code>/uploads/xxx.jpg</code>、表格 JSON <code>/data/{表名}.json</code><br>' +
+                '· <b>防冲突机制</b>：接口编码全局唯一、图片 128 位随机哈希文件名、表名等于接口编码，不依赖子路径或分库<br>' +
+                '· <b>预留视频接口</b>：接口编辑中选择「视频接口」后，通过 <code>/api/video</code> 和 <code>/api/video/{编码}</code> 访问<br>' +
+                '· <b>接口清单生成</b>：一键下载接口文档(.md)、<code>api.js</code>、完整 ZIP 接入包，并可一键复制 <b>WorkBuddy / 豆包工作 / 千问办公</b> 专用提示词融入小程序项目<br>' +
+                '· <b>账号套餐与到期</b>（超级管理员）：在「小程序数据 → 账号套餐与到期」中设置接口数、单接口行数、图片数上限及到期时间；到期或停用仅限制后台写入，不影响公开读取<br>' +
+                '· <b>图片素材 / 静态 JSON</b>：上传图片返回根域名直链；静态 JSON 支持一键生成到 <code>/data/</code><br>' +
+                '· 所有数据实时写入 <code>data/ruoyi.db</code>，无需 Python 与第三方依赖（PHP 5.6+ 兼容）</p>',
                 '<button class="btn btn-primary" data-close="1">知道了</button>', 'modal-sm');
         };
         $("#btnLock").onclick = function () {

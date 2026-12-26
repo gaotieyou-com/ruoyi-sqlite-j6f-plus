@@ -1,0 +1,40 @@
+# 固定根域名版（http://127.0.0.1）Apache 根目录伪静态规则
+# 适用：仓库根目录作为站点根目录（后台位于 admin/ 子目录）
+# 三类根路径：/api/{接口编码}、/uploads/xxx.jpg、/data/{表名}.json，以及预留 /api/video
+
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 保护：数据库、Python 源码与扩展脚本不可直接下载
+    RewriteRule ^(?:admin/data/|.*\.(?:db|sqlite|sqlite3|py)$) - [F,L]
+
+    # 预留视频接口：/api/video 与 /api/video/{code}
+    RewriteRule ^api/video/([a-zA-Z0-9][a-zA-Z0-9_-]*)/?$ admin/api.php?r=open/video&code=$1 [QSA,L]
+    RewriteRule ^api/video/?$ admin/api.php?r=open/video [QSA,L]
+
+    # 系统公开接口：图片列表 / 资源总清单 / 备案教程
+    RewriteRule ^api/(images|manifest|guide)/?$ admin/api.php?r=open/$1 [QSA,L]
+
+    # 普通数据接口：/api/{接口编码}（mp 为后台内部前缀保留，不占用）
+    RewriteRule ^api/(?!mp$)([a-zA-Z0-9][a-zA-Z0-9_-]{0,63})/?$ admin/api.php?r=open/api&code=$1 [QSA,L]
+
+    # 图片根路径：直接映射到 admin/uploads（禁止执行脚本，支持扁平哈希文件名与旧 YYYYMM 子目录）
+    RewriteRule ^uploads/.*\.(?:php|phtml|php[0-9]*|py|pl|sh|cgi)$ - [R=404,L]
+    RewriteRule ^uploads/(.+)$ admin/uploads/$1 [L]
+
+    # 表格 JSON 根路径：仅允许合法编码的 .json 文件名（优先返回静态文件，未生成时动态回源）
+    RewriteRule ^data/([a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\.json)$ admin/api.php?r=open/json&name=$1 [QSA,L]
+</IfModule>
+
+<FilesMatch "\.(db|sqlite|sqlite3|py)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

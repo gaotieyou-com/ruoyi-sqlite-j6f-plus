@@ -791,7 +791,6 @@
         api("/api/dashboard").then(function (res) {
             var st = res.stats || {};
             var cards = [
-                { k: "mp_dataset", name: "文字接口", icon: "fa-file-text-o", color: "#07c160", go: "mp_dataset" },
                 { k: "mp_image", name: "图片素材", icon: "fa-picture-o", color: "#06ad56", go: "mp_images" },
                 { k: "mp_guide", name: "备案教程", icon: "fa-book", color: "#10aeff", go: "mp_guide" },
                 { k: "admin", name: "后台人员", icon: "fa-users", color: "#1aad19", go: "admin" },
@@ -802,7 +801,7 @@
             ];
             var html = '<div class="container-div">' +
                 '<div class="welcome-banner"><div><h2>欢迎使用小程序轻量化后台</h2>' +
-                '<p>文字接口配置 · 表格批量导入 · 一键生成接口 JSON · 静态 JSON 下载 · 图片直链 · 备案教程 · 角色权限管理，上传 PHP 服务器即自动运行。</p></div>' +
+                '<p>静态 JSON · Excel 转 JSON · 图片直链 · 意见反馈/留言板 · 备案教程 · 角色权限管理，上传 PHP 服务器即自动运行。</p></div>' +
                 '<div class="qr"><img src="static/images/qrcode.png" alt=""><span>微信绿色主题<br>PHP + SQLite 零依赖部署</span></div></div>' +
                 '<div class="dash-stats">' + cards.map(function (c) {
                     return '<div class="stat-card" data-go="' + c.go + '">' +
@@ -812,10 +811,10 @@
                 renderLinkmengPanel(res.linkmeng) +
                 '<div class="dash-row"><div class="dash-panel"><div class="dash-panel-head"><i class="fa fa-bolt"></i>快速开始</div>' +
                 '<div class="dash-panel-body"><ul class="simple-list">' +
-                '<li><span>1. 进入「文字接口配置」，新建接口或<b>批量导入 Excel / CSV 表格</b></span><span class="muted">STEP 1</span></li>' +
-                '<li><span>2. 进入「接口清单生成」，一键复制接口列表 JSON 与小程序调用代码</span><span class="muted">STEP 2</span></li>' +
-                '<li><span>3. 进入「静态 JSON 下载」，生成 <code>/data/XXX.json</code> 给非接口小程序</span><span class="muted">STEP 3</span></li>' +
-                '<li><span>4. 进入「图片素材」上传图片，复制直链给小程序 <code>&lt;image&gt;</code></span><span class="muted">STEP 4</span></li>' +
+                '<li><span>1. 进入「静态 JSON」上传 JSON 文件，或用<b>Excel 在线转 JSON</b></span><span class="muted">STEP 1</span></li>' +
+                '<li><span>2. 进入「接口清单生成」一键下载接口包 ZIP 与 AI 接入提示词</span><span class="muted">STEP 2</span></li>' +
+                '<li><span>3. 进入「图片素材」上传图片，复制 <code>/uploads/...</code> 直链给小程序</span><span class="muted">STEP 3</span></li>' +
+                '<li><span>4. 进入「意见反馈 / 留言板」自定义名称并查看回复用户留言</span><span class="muted">STEP 4</span></li>' +
                 '<li><span>5. 进入「小程序备案教程」，查看并维护备案流程与材料清单</span><span class="muted">STEP 5</span></li>' +
                 '</ul></div></div><div class="dash-panel"><div class="dash-panel-head"><i class="fa fa-history"></i>最近登录</div>' +
                 '<div class="dash-panel-body"><ul class="simple-list">' +

@@ -43,37 +43,13 @@
     {
       "category": "小程序对接",
       "title": "六、本后台接口与小程序调用速查",
-      "summary": "统一返回格式、接口清单、静态 JSON 与图片直链，复制即可在小程序 wx.request 中使用。",
-      "content": "【统一响应格式】\n{ \"code\": 0, \"msg\": \"ok\", \"data\": {}, \"meta\": { \"time\": \"...\", \"timestamp\": 0 } }\n成功 code = 0，失败为非 0，data 为 null。\n\n【常用接口】\n· GET  api.php?r=mp/list                     接口列表 JSON（一键生成）\n· GET  api.php?r=mp/get&code=xxx&page=1&limit=20   读取文字接口数据\n· GET  api.php?r=mp/info&code=xxx            获取字段与说明\n· GET  api.php?r=mp/images&group=default     图片列表\n· GET  api.php?r=mp/guide                    备案教程列表\n· GET  api.php?r=mp/manifest                 完整接口清单\n\n【wx.request 示例】\nwx.request({\n  url: 'https://你的域名/admin/api.php?r=mp/get',\n  data: { code: 'notice', page: 1, limit: 20 },\n  success(res) {\n    if (res.data.code === 0) console.log(res.data.data.rows);\n  }\n});\n\n【非接口小程序（只读静态 JSON）】\n后台「静态 JSON 下载」一键生成 /data/xxx.json：\nwx.request({ url: 'https://你的域名/admin/data/notice.json', success: ... });\n\n【图片直链】\n后台「图片素材」上传后复制 URL，直接用于 <image src=\"...\"> 或 wx.downloadFile。",
+      "summary": "固定根域名 http://127.0.0.1，根路径读取接口、图片和表格 JSON，支持 api.js 与一键下载接口文档。",
+      "content": "【固定根地址】\n前端 BASE_URL 只填：http://127.0.0.1\n· 接口：http://127.0.0.1/api/{接口编码}\n· 图片：http://127.0.0.1/uploads/xxx.jpg\n· 表格 JSON：http://127.0.0.1/data/{表名}.json\n· 预留视频接口：http://127.0.0.1/api/video 与 /api/video/{接口编码}\n\n【统一返回格式】\n{ \"code\": 0, \"msg\": \"ok\", \"data\": {}, \"meta\": { \"time\": \"...\", \"timestamp\": 0 } }\n数据行在 data.rows，分页参数 page、limit，筛选参数 keyword、where[字段]、like[字段]、sort、order。\n\n【后台一键接入】\n进入后台「接口清单生成」页面，可一键下载接口文档(.md)、下载 api.js 或完整 ZIP 接入包，并复制面向 WorkBuddy、豆包工作、千问办公 的专用 AI 提示词，让 AI 自动把接口融入小程序项目。\n\n【wx.request 示例】\nwx.request({\n  url: 'http://127.0.0.1/api/demo_text',\n  data: { page: 1, limit: 20 },\n  success(res) { if (res.data.code === 0) console.log(res.data.data.rows); }\n});\n\n【合法域名】\n微信小程序后台 request 合法域名配置 http://127.0.0.1；使用图片下载/预览请将同一域名加入 downloadFile 合法域名。",
       "sort": "5",
       "status": "1"
     }
   ],
-  "demo_dataset": {
-    "code": "demo_text",
-    "name": "示例文字接口",
-    "description": "演示如何配置文字数据并生成统一 JSON，可在后台直接修改或删除",
-    "fields": [
-      "title",
-      "content",
-      "sort",
-      "status"
-    ],
-    "rows": [
-      {
-        "title": "欢迎使用小程序轻量化后台",
-        "content": "上传 PHP 服务器即可自动运行，支持角色权限管理。",
-        "sort": "1",
-        "status": "1"
-      },
-      {
-        "title": "配置文字接口",
-        "content": "支持 Excel / CSV 批量导入，一键生成接口清单与静态 JSON。",
-        "sort": "2",
-        "status": "1"
-      }
-    ]
-  },
+  "demo_dataset": {},
   "demo_images": [
     {
       "file": "qrcode.png",
@@ -97,17 +73,6 @@
       "note": "小程序接口与素材"
     },
     {
-      "id": "201",
-      "parent_id": "200",
-      "name": "文字接口配置",
-      "type": "C",
-      "url": "/admin/mp_dataset/index",
-      "perms": "mp:dataset:index",
-      "icon": "fa fa-file-text-o",
-      "listsort": "1",
-      "note": "文字接口与表格导入"
-    },
-    {
       "id": "202",
       "parent_id": "200",
       "name": "接口清单生成",
@@ -115,19 +80,19 @@
       "url": "/admin/mp_apilist/index",
       "perms": "mp:apilist:index",
       "icon": "fa fa-cubes",
-      "listsort": "2",
+      "listsort": "1",
       "note": "一键生成接口列表 JSON"
     },
     {
       "id": "203",
       "parent_id": "200",
-      "name": "静态 JSON 下载",
+      "name": "静态 JSON",
       "type": "C",
       "url": "/admin/mp_static/index",
       "perms": "mp:static:index",
       "icon": "fa fa-cloud-download",
-      "listsort": "3",
-      "note": "生成 /data/XXX.json"
+      "listsort": "2",
+      "note": "上传/转换 /data/XXX.json"
     },
     {
       "id": "204",
@@ -137,7 +102,7 @@
       "url": "/admin/mp_images/index",
       "perms": "mp:images:index",
       "icon": "fa fa-picture-o",
-      "listsort": "4",
+      "listsort": "3",
       "note": "图片上传与直链"
     },
     {
@@ -161,17 +126,6 @@
       "icon": "fa fa-graduation-cap",
       "listsort": "1",
       "note": "备案教程栏目维护"
-    },
-    {
-      "id": "20101",
-      "parent_id": "201",
-      "name": "接口编辑与导入",
-      "type": "F",
-      "url": "",
-      "perms": "mp:dataset:edit",
-      "icon": "",
-      "listsort": "1",
-      "note": ""
     },
     {
       "id": "20301",
@@ -205,6 +159,30 @@
       "icon": "",
       "listsort": "1",
       "note": ""
+    },
+    {
+      "id": "205",
+      "parent_id": "200",
+      "name": "账号套餐与到期",
+      "type": "C",
+      "url": "/admin/mp_plan/index",
+      "perms": "mp:plan:index",
+      "icon": "fa fa-calendar-check-o",
+      "listsort": "5",
+      "note": "共用数据库下的账号额度与有效期控制",
+      "admin_only": true
+    },
+    {
+      "id": "20501",
+      "parent_id": "205",
+      "name": "套餐编辑与续期",
+      "type": "F",
+      "url": "",
+      "perms": "mp:plan:edit",
+      "icon": "",
+      "listsort": "1",
+      "note": "",
+      "admin_only": true
     }
   ]
 }

@@ -18,3 +18,12 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+
+# 运行时持久化快照（勿提交/勿随代码覆盖线上）
+/j6f_ct_store/
+/admin/j6f_ct_store/
+# 本地测试数据与运行时上传文件（已跟踪的示例文件不受影响）
+/admin/data/demo_text.json
+/admin/data/excel_*.json
+/admin/data/test_*.json
+/admin/uploads/

@@ -50,6 +50,12 @@ img{display:block;max-width:100%}
 .hero h1 span{background:linear-gradient(90deg,#fff,#c8f5da);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{font-size:15px;line-height:1.9;color:rgba(255,255,255,.82);max-width:560px;margin-bottom:28px}
 .hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.hero-oss{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px;max-width:580px;margin:-10px 0 26px;padding:8px 12px;border-radius:10px;background:rgba(0,0,0,.14);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:13px;transition:.2s}
+.hero-oss:hover{background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.5)}
+.hero-oss-label{font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hero-oss-url{font-family:Consolas,Menlo,monospace;font-size:12.5px;word-break:break-all;color:#e9fff2}
+.hero-oss-copy{cursor:pointer;background:rgba(255,255,255,.2);border:0;color:#fff;font-size:12px;padding:3px 9px;border-radius:6px;margin-left:auto;line-height:1.5}
+.hero-oss-copy:hover{background:rgba(255,255,255,.34)}
 .hbtn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:11px;font-size:14px;font-weight:600;transition:.2s}
 .hbtn-1{background:#fff;color:var(--brand)}
 .hbtn-1:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.18)}
@@ -222,6 +228,13 @@ img{display:block;max-width:100%}
       <div class="eyebrow"><i></i> 数据由后台接口实时驱动 · PHP + SQLite</div>
       <h1 id="heroTitle"><span>轻量化小程序后端</span></h1>
       <p id="heroDesc">文字接口、表格导入、静态 JSON、图片素材与备案教程，均支持后台配置，供小程序直接调用。</p>
+      <div class="hero-oss">
+        <a href="https://gitee.com/autumn-23/ruoyi-sqlite-j6f-plus" target="_blank" rel="noopener noreferrer" title="前往 Gitee 开源仓库" style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;color:inherit;text-decoration:none;flex:1;min-width:0">
+          <span class="hero-oss-label"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><circle cx="6" cy="18" r="3"/><path d="M6 9v6M18 15a3 3 0 0 0-3-3H9"/></svg>开源地址：</span>
+          <span class="hero-oss-url">https://gitee.com/autumn-23/ruoyi-sqlite-j6f-plus</span>
+        </a>
+        <button type="button" class="hero-oss-copy" onclick="copyOssUrl(this)">复制</button>
+      </div>
       <div class="hero-btns">
         <a class="hbtn hbtn-1" href="#content" onclick="return true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>浏览内容
@@ -362,6 +375,30 @@ api('portal').then(function (d) {
   $('notices').innerHTML = '<div class="empty" style="border:0">接口未就绪</div>';
 });
 
+function copyOssUrl(btn) {
+  var url = 'https://gitee.com/autumn-23/ruoyi-sqlite-j6f-plus';
+  function done() {
+    var old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(function () { btn.textContent = old; }, 1500);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url, done); });
+  } else {
+    fallbackCopy(url, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  cb();
+}
 function renderOverview(d) {
   var name = '轻量化小程序后端';
   document.title = 'ruoyi-sqlite-j6f-plus · 小程序轻量化后台';

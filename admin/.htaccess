@@ -4,8 +4,8 @@ DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # 兼容 /api/xxx 形式的请求，转发到 api.php
-    RewriteRule ^api/(.+)$ api.php?r=$1 [QSA,L]
+    # 兼容 /admin/api/xxx 形式的请求：保留 api/ 前缀交给 api.php 的固定根路径归一化处理
+    RewriteRule ^api/(.+)$ api.php?r=api/$1 [QSA,L]
 </IfModule>
 
 # 禁止直接访问后端脚本与种子文件以外的敏感文件

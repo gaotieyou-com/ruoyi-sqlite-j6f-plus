@@ -84,13 +84,15 @@ def require_perm(handler, conn, sess, perm):
 
 
 def nav_menus(conn, user):
+    import mp_extra
     all_menus = [
         {"id": "home", "name": "首页", "icon": "fa fa-home", "url": "/admin/home", "type": "item"},
         {"id": "mpdata", "name": "小程序数据", "icon": "fa fa-weixin", "children": [
-            {"id": "mp_dataset", "name": "文字接口配置", "url": "/admin/mp_dataset/index", "perm": "mp:dataset:index"},
             {"id": "mp_apilist", "name": "接口清单生成", "url": "/admin/mp_apilist/index", "perm": "mp:apilist:index"},
-            {"id": "mp_static", "name": "静态 JSON 下载", "url": "/admin/mp_static/index", "perm": "mp:static:index"},
+            {"id": "mp_static", "name": "静态 JSON", "url": "/admin/mp_static/index", "perm": "mp:static:index"},
             {"id": "mp_images", "name": "图片素材", "url": "/admin/mp_images/index", "perm": "mp:images:index"},
+            {"id": "mp_feedback", "name": mp_extra.feedback_menu_title(conn), "url": "/admin/mp_feedback/index", "perm": "mp:feedback:index"},
+            {"id": "mp_plan", "name": "账号套餐与到期", "url": "/admin/mp_plan/index", "perm": "mp:plan:index"},
         ]},
         {"id": "mpguide", "name": "备案助手", "icon": "fa fa-book", "children": [
             {"id": "mp_guide", "name": "小程序备案教程", "url": "/admin/mp_guide/index", "perm": "mp:guide:index"},
@@ -224,30 +226,15 @@ def mp_log(conn, code, query, status, ip):
         pass
 
 
-def api_list(conn, base):
-    api = base + "/api.php?r="
-    out = [
-        {"name": "接口列表 JSON", "code": "mp/list", "method": "GET", "url": api + "mp/list",
-         "params": "", "desc": "返回全部已启用的文字接口清单与链接", "type": "system"},
-        {"name": "完整接口清单", "code": "mp/manifest", "method": "GET", "url": api + "mp/manifest",
-         "params": "", "desc": "一次性返回文字接口、图片、备案教程与静态 JSON 地址", "type": "system"},
-        {"name": "图片素材列表", "code": "mp/images", "method": "GET", "url": api + "mp/images",
-         "params": "group=default&page=1&limit=20", "desc": "供小程序获取图片直链", "type": "image"},
-        {"name": "小程序备案教程", "code": "mp/guide", "method": "GET", "url": api + "mp/guide",
-         "params": "id=&category=", "desc": "获取备案教程列表或详情", "type": "guide"},
-    ]
-    for ds in conn.execute("SELECT * FROM mp_dataset WHERE status='1' ORDER BY id").fetchall():
-        out.append({"name": ds["name"], "code": ds["code"], "method": "GET",
-                    "url": api + "mp/get&code=" + ds["code"],
-                    "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
-                    "desc": ds["description"] or "文字接口数据查询", "type": "dataset",
-                    "fields": fields_of(ds),
-                    "static_url": base + "/data/" + ds["code"] + ".json"
-                    if os.path.isfile(os.path.join(DATA_DIR, ds["code"] + ".json")) else ""})
-    return out
+def api_list(conn, base=None):
+    # 面向小程序的接口清单统一使用固定根域名根路径：http://127.0.0.1/api/{接口编码}
+    import mp_extra
+    return mp_extra.api_list_root(conn)
 
 
 def build_static(conn, base, codes=None):
+    import mp_extra
+    base = mp_extra.public_base()
     os.makedirs(DATA_DIR, exist_ok=True)
     if codes:
         targets = [ds_by_code(conn, c) for c in codes]
@@ -259,7 +246,7 @@ def build_static(conn, base, codes=None):
         payload = dataset_payload(conn, ds, {"page": 1, "limit": 500})
         out = {"code": 0, "msg": "ok", "data": payload,
                "meta": {"time": now_str(), "timestamp": int(time.time()), "static": True,
-                        "api": "mp/get&code=" + ds["code"]}}
+                        "api": "api/" + ds["code"], "base": base}}
         fp = os.path.join(DATA_DIR, ds["code"] + ".json")
         with open(fp, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=2)
@@ -272,7 +259,8 @@ def build_static(conn, base, codes=None):
     with open(os.path.join(DATA_DIR, "api_manifest.json"), "w", encoding="utf-8") as f:
         json.dump({"code": 0, "msg": "ok", "data": {
             "base": base, "apis": lst,
-            "images": [dict(r) for r in conn.execute('SELECT id,name,group_name,url,ext,size,create_time FROM mp_image ORDER BY id DESC')],
+            "images": [{k: v for k, v in mp_extra.image_public_dict(dict(r)).items() if k != "preview_url"} for r in conn.execute('SELECT * FROM mp_image ORDER BY id DESC').fetchall()],
+            "videos": mp_extra.video_catalog(conn)["rows"],
             "guides": [dict(r) for r in conn.execute("SELECT id,category,title,summary,create_time FROM mp_guide WHERE status='1' ORDER BY sort,id")],
         }, "meta": {"time": now_str(), "timestamp": int(time.time())}}, f, ensure_ascii=False, indent=2)
     return {"success": True, "msg": "已生成 " + str(len(built)) + " 个静态 JSON 文件", "files": built,
@@ -373,9 +361,16 @@ def parse_xlsx(raw):
 
 
 def handle_get(handler, r, qs, sess, conn):
-    base = base_url(handler)
+    import mp_extra
+    base = mp_extra.public_base()
+    # 根路径公开接口（/api/{code}、/api/video、/api/images、/api/manifest、/api/guide）
+    if r.startswith("open/"):
+        return mp_extra.handle_clean_get(handler, r, qs, sess, conn)
+    # 兼容根路径下回源 /data/{表名}.json（文件未生成时动态输出）
+    if r == "mp/video":
+        return mp_extra.handle_clean_get(handler, "open/video", qs, sess, conn)
     # 注意：导出/下载/模板属于需登录的后台路由，不能落入公开 mp/ 分支
-    mp_admin_get = ("mp/export/csv", "mp/static/download", "mp/template/csv")
+    mp_admin_get = ("mp/export/csv", "mp/static/download", "mp/template/csv", "mp/doc/download")
     if r.startswith("mp/") and not r.startswith("mp/admin/") and r not in mp_admin_get:
         def q(key, default=""):
             v = qs.get(key, [default])[0]
@@ -385,11 +380,7 @@ def handle_get(handler, r, qs, sess, conn):
             mp_out(handler, api_list(conn, base), 0, "ok", {"api": r})
             return True
         if r == "mp/manifest":
-            mp_out(handler, {"base": base, "apis": api_list(conn, base),
-                             "images": [dict(x) for x in conn.execute('SELECT id,name,group_name,url,ext,size,create_time FROM mp_image ORDER BY id DESC')],
-                             "guides": [dict(x) for x in conn.execute("SELECT id,category,title,summary,create_time FROM mp_guide WHERE status='1' ORDER BY sort,id")]},
-                   0, "ok", {"api": r})
-            return True
+            return mp_extra.handle_clean_get(handler, "open/manifest", qs, sess, conn)
         if r in ("mp/get", "mp/info"):
             ds = ds_by_code(conn, q("code"))
             if not ds or str(ds["status"]) != "1":
@@ -400,22 +391,14 @@ def handle_get(handler, r, qs, sess, conn):
                 cnt = conn.execute('SELECT COUNT(*) FROM mp_dataset_row WHERE dataset_id=?', (str(ds["id"]),)).fetchone()[0]
                 mp_out(handler, {"code": ds["code"], "name": ds["name"], "description": ds["description"],
                                  "fields": fields_of(ds), "row_count": cnt,
-                                 "url": base + "/api.php?r=mp/get&code=" + ds["code"]}, 0, "ok", {"api": r})
+                                 "url": base + "/api/" + ds["code"],
+                                 "static_url": base + "/data/" + ds["code"] + ".json"}, 0, "ok", {"api": r})
                 return True
             mp_log(conn, ds["code"], urllib.parse.urlencode(qs, doseq=True), 0, handler.client_address[0])
             mp_out(handler, dataset_payload(conn, ds, qs), 0, "ok", {"api": r, "code": ds["code"]})
             return True
         if r == "mp/images":
-            group, page, limit = q("group"), max(1, int(q("page", "1") or 1)), max(1, min(100, int(q("limit", "20") or 20)))
-            where, params = "", []
-            if group and group != "all":
-                where, params = " WHERE group_name = ?", [group]
-            total = conn.execute('SELECT COUNT(*) FROM mp_image' + where, params).fetchone()[0]
-            rows = [dict(x) for x in conn.execute(
-                'SELECT id,name,group_name,url,ext,size,create_time FROM mp_image' + where + ' ORDER BY id DESC LIMIT ? OFFSET ?',
-                params + [limit, (page - 1) * limit])]
-            mp_out(handler, {"total": total, "page": page, "limit": limit, "rows": rows}, 0, "ok", {"api": r})
-            return True
+            return mp_extra.handle_clean_get(handler, "open/images", qs, sess, conn)
         if r == "mp/guide":
             gid, cat = q("id"), q("category")
             if gid.isdigit():
@@ -447,65 +430,30 @@ def handle_get(handler, r, qs, sess, conn):
 
     if not handler._require_auth(sess):
         return True
+    if mp_extra.handle_admin_get(handler, r, qs, sess, conn):
+        return True
     if r == "menu":
         u = sess["user"]
         handler._ok(user={"name": u["realname"], "username": u["username"], "dept": "研发部门"},
                     menus=nav_menus(conn, u), perms=user_perms(conn, u), super_admin=is_super_admin(conn, u))
         return True
-    if r == "mp/admin/datasets":
-        if not require_perm(handler, conn, sess, "mp:dataset:index"):
-            return True
-        rows = [dict(x) for x in conn.execute(
-            'SELECT d.*, (SELECT COUNT(*) FROM mp_dataset_row r WHERE r.dataset_id = d.id) AS real_count '
-            'FROM mp_dataset d ORDER BY d.id DESC')]
-        for d in rows:
-            d["fields"] = fields_of(d)
-            d["api_url"] = base + "/api.php?r=mp/get&code=" + d["code"]
-            d["static_url"] = base + "/data/" + d["code"] + ".json"
-            d["static_exists"] = "1" if os.path.isfile(os.path.join(DATA_DIR, d["code"] + ".json")) else "0"
-        handler._ok(rows=rows, total=len(rows), base_url=base)
-        return True
-    if r == "mp/admin/rows":
-        if not require_perm(handler, conn, sess, "mp:dataset:index"):
-            return True
-        ds = ds_by_code(conn, qs.get("code", [""])[0])
-        if not ds:
-            handler._err("接口不存在")
-        else:
-            handler._ok(**dataset_payload(conn, ds, qs))
-        return True
     if r == "mp/admin/images":
         if not require_perm(handler, conn, sess, "mp:images:index"):
             return True
-        rows = [dict(x) for x in conn.execute('SELECT * FROM mp_image ORDER BY id DESC')]
-        handler._ok(rows=rows, total=len(rows))
+        mp_extra.sync_orphan_images(conn)
+        rows = [mp_extra.image_public_dict(dict(x)) for x in conn.execute('SELECT * FROM mp_image ORDER BY id DESC')]
+        handler._ok(rows=rows, total=len(rows), base_url=base,
+                    my_plan=mp_extra.plan_status(conn, sess.get("user")))
         return True
     if r == "mp/admin/guides":
         if not require_perm(handler, conn, sess, "mp:guide:index"):
             return True
-        rows = [dict(x) for x in conn.execute('SELECT * FROM mp_guide ORDER BY sort, id')]
-        handler._ok(rows=rows, total=len(rows), public_url=base + "/api.php?r=mp/guide")
+        handler._ok(rows=[dict(x) for x in conn.execute('SELECT * FROM mp_guide ORDER BY sort, id')], total=conn.execute('SELECT COUNT(*) FROM mp_guide').fetchone()[0], public_url=base + "/api/guide")
         return True
     if r == "mp/admin/apilog":
         if not require_perm(handler, conn, sess, "mp:apilist:index"):
             return True
         handler._ok(rows=[dict(x) for x in conn.execute('SELECT * FROM mp_apilog ORDER BY id DESC LIMIT 50')])
-        return True
-    if r == "mp/export/csv":
-        if not require_perm(handler, conn, sess, "mp:dataset:index"):
-            return True
-        ds = ds_by_code(conn, qs.get("code", [""])[0])
-        if not ds:
-            handler._err("接口不存在")
-        else:
-            payload = dataset_payload(conn, ds, {"page": 1, "limit": 500})
-            fields = payload["fields"]
-            buf = io.StringIO()
-            w = csv.DictWriter(buf, fieldnames=fields)
-            w.writeheader()
-            w.writerows([{k: row.get(k, "") for k in fields} for row in payload["rows"]])
-            handler._send(("\ufeff" + buf.getvalue()).encode("utf-8"), "text/csv; charset=utf-8",
-                          extra_headers={"Content-Disposition": 'attachment; filename="' + ds["code"] + '.csv"'})
         return True
     if r == "mp/static/download":
         if not require_perm(handler, conn, sess, "mp:static:index"):
@@ -518,172 +466,14 @@ def handle_get(handler, r, qs, sess, conn):
                 handler._send(f.read(), "application/json; charset=utf-8",
                               extra_headers={"Content-Disposition": 'attachment; filename="' + name + '"'})
         return True
-    if r == "mp/template/csv":
-        if not require_perm(handler, conn, sess, "mp:dataset:index"):
-            return True
-        handler._send(("\ufeff" + '"标题","内容","排序","状态"\r\n"第一条文字数据","这里填写正文内容","1","1"\r\n').encode("utf-8"),
-                      "text/csv; charset=utf-8", extra_headers={"Content-Disposition": 'attachment; filename="import_template.csv"'})
-        return True
     return False
 
 
 def handle_post(handler, r, body, sess, conn):
-    base = base_url(handler)
+    import mp_extra
+    if mp_extra.handle_admin_post(handler, r, body, sess, conn):
+        return True
     if r.startswith("mp/") and not r.startswith("mp/admin/"):
-        if r == "mp/dataset/save":
-            if not require_perm(handler, conn, sess, "mp:dataset:index"):
-                return True
-            rid = str(body.get("id") or "").strip()
-            code = safe_code(body.get("code"))
-            name = str(body.get("name") or "").strip()
-            if not code:
-                handler._err("接口标识只能由小写字母、数字、下划线、短横线组成")
-                return True
-            if not name:
-                handler._err("请填写接口名称")
-                return True
-            dup = conn.execute('SELECT id FROM mp_dataset WHERE code=?' + (' AND id<>?' if rid else ''),
-                               (code, int(rid)) if rid else (code,)).fetchone()
-            if dup:
-                handler._err("接口标识已存在：" + code)
-                return True
-            fields = body.get("fields") or []
-            if isinstance(fields, str):
-                try:
-                    fields = json.loads(fields)
-                except Exception:
-                    fields = []
-            fields = [str(x).strip() for x in fields if str(x).strip()]
-            fjson = json.dumps(list(dict.fromkeys(fields)), ensure_ascii=False)
-            desc = str(body.get("description") or "").strip()
-            status = "0" if str(body.get("status", "1")) == "0" else "1"
-            now = now_str()
-            if rid:
-                conn.execute('UPDATE mp_dataset SET code=?,name=?,description=?,status=?,fields_json=?,update_time=? WHERE id=?',
-                             (code, name, desc, status, fjson, now, int(rid)))
-                handler._ok(msg="接口已更新", id=int(rid), code=code)
-            else:
-                conn.execute('INSERT INTO mp_dataset (code,name,description,fields_json,row_count,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
-                             (code, name, desc, fjson, "0", status, now, now))
-                handler._ok(msg="接口已创建", id=conn.execute('SELECT last_insert_rowid()').fetchone()[0], code=code)
-            conn.commit()
-            return True
-        if r == "mp/dataset/delete":
-            if not require_perm(handler, conn, sess, "mp:dataset:index"):
-                return True
-            n = 0
-            for rid in body.get("ids") or []:
-                if not str(rid).isdigit():
-                    continue
-                ds = conn.execute('SELECT * FROM mp_dataset WHERE id=?', (int(rid),)).fetchone()
-                if not ds:
-                    continue
-                conn.execute('DELETE FROM mp_dataset_row WHERE dataset_id=?', (str(ds["id"]),))
-                conn.execute('DELETE FROM mp_dataset WHERE id=?', (int(rid),))
-                fp = os.path.join(DATA_DIR, ds["code"] + ".json")
-                if os.path.isfile(fp):
-                    os.remove(fp)
-                n += 1
-            conn.commit()
-            handler._ok(msg="已删除 " + str(n) + " 个接口")
-            return True
-        if r == "mp/import":
-            if not require_perm(handler, conn, sess, "mp:dataset:index"):
-                return True
-            data = dict(body)
-            if handler.headers.get("Content-Type", "").startswith("multipart/form-data"):
-                data.update(handler._multipart_fields())
-                up = handler._multipart_file()
-                raw, filename = up[0], up[1]
-            else:
-                raw = str(data.get("content") or "").encode("utf-8")
-                filename = str(data.get("filename") or "paste.tsv")
-            if not raw:
-                handler._err("请选择表格文件或粘贴表格内容")
-                return True
-            has_header = str(data.get("has_header", "1")) not in ("0", "false")
-            mode = str(data.get("mode") or "replace")
-            code = safe_code(data.get("code"))
-            name = str(data.get("name") or "").strip()
-            desc = str(data.get("description") or "").strip()
-            try:
-                fields, rows = parse_table(raw, filename, has_header)
-            except Exception as e:
-                handler._err("表格解析失败：" + str(e))
-                return True
-            if not rows:
-                handler._err("未解析到有效数据行")
-                return True
-            now = now_str()
-            ds = ds_by_code(conn, code) if code else None
-            if ds:
-                did = ds["id"]
-                conn.execute('UPDATE mp_dataset SET name=?,description=?,fields_json=?,status=?,update_time=? WHERE id=?',
-                             (name or ds["name"], desc or ds["description"], json.dumps(fields, ensure_ascii=False), "1", now, did))
-                if mode != "append":
-                    conn.execute('DELETE FROM mp_dataset_row WHERE dataset_id=?', (str(did),))
-                start = conn.execute('SELECT COUNT(*) FROM mp_dataset_row WHERE dataset_id=?', (str(did),)).fetchone()[0]
-            else:
-                code = code or ("api_" + secrets.token_hex(4))
-                conn.execute('INSERT INTO mp_dataset (code,name,description,fields_json,row_count,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
-                             (code, name or code, desc, json.dumps(fields, ensure_ascii=False), "0", "1", now, now))
-                did = conn.execute('SELECT last_insert_rowid()').fetchone()[0]
-                start = 0
-            for i, row in enumerate(rows):
-                conn.execute('INSERT INTO mp_dataset_row (dataset_id,sort,data_json,create_time,update_time) VALUES (?,?,?,?,?)',
-                             (str(did), str(start + i + 1), json.dumps(row, ensure_ascii=False), now, now))
-            cnt = conn.execute('SELECT COUNT(*) FROM mp_dataset_row WHERE dataset_id=?', (str(did),)).fetchone()[0]
-            conn.execute('UPDATE mp_dataset SET row_count=? WHERE id=?', (str(cnt), did))
-            conn.commit()
-            handler._ok(msg="导入成功：" + str(len(rows)) + " 行，字段 " + str(len(fields)) + " 个",
-                        code=code, id=did, rows=len(rows), fields=fields)
-            return True
-        if r == "mp/row/save":
-            if not require_perm(handler, conn, sess, "mp:dataset:index"):
-                return True
-            ds = ds_by_code(conn, body.get("code"))
-            if not ds:
-                handler._err("接口不存在")
-                return True
-            rid = str(body.get("id") or "").strip()
-            clean = {str(k).strip(): ("" if v is None else str(v)) for k, v in (body.get("row") or {}).items()
-                     if k not in ("_id", "id")}
-            j = json.dumps(clean, ensure_ascii=False)
-            now = now_str()
-            if rid.isdigit():
-                conn.execute('UPDATE mp_dataset_row SET data_json=?,update_time=? WHERE id=? AND dataset_id=?',
-                             (j, now, int(rid), str(ds["id"])))
-            else:
-                sort = conn.execute('SELECT COUNT(*) FROM mp_dataset_row WHERE dataset_id=?', (str(ds["id"]),)).fetchone()[0] + 1
-                conn.execute('INSERT INTO mp_dataset_row (dataset_id,sort,data_json,create_time,update_time) VALUES (?,?,?,?,?)',
-                             (str(ds["id"]), str(sort), j, now, now))
-            cnt = conn.execute('SELECT COUNT(*) FROM mp_dataset_row WHERE dataset_id=?', (str(ds["id"]),)).fetchone()[0]
-            conn.execute('UPDATE mp_dataset SET row_count=?,update_time=? WHERE id=?', (str(cnt), now, ds["id"]))
-            conn.commit()
-            handler._ok(msg="数据已保存")
-            return True
-        if r == "mp/row/delete":
-            if not require_perm(handler, conn, sess, "mp:dataset:index"):
-                return True
-            ds = ds_by_code(conn, body.get("code"))
-            if not ds:
-                handler._err("接口不存在")
-                return True
-            n = 0
-            for rid in body.get("ids") or []:
-                if str(rid).isdigit():
-                    conn.execute('DELETE FROM mp_dataset_row WHERE id=? AND dataset_id=?', (int(rid), str(ds["id"])))
-                    n += 1
-            cnt = conn.execute('SELECT COUNT(*) FROM mp_dataset_row WHERE dataset_id=?', (str(ds["id"]),)).fetchone()[0]
-            conn.execute('UPDATE mp_dataset SET row_count=? WHERE id=?', (str(cnt), ds["id"]))
-            conn.commit()
-            handler._ok(msg="已删除 " + str(n) + " 行")
-            return True
-        if r == "mp/static/build":
-            if not require_perm(handler, conn, sess, "mp:static:index"):
-                return True
-            handler._send(build_static(conn, base, body.get("codes")))
-            return True
         if r == "mp/upload":
             if not require_perm(handler, conn, sess, "mp:images:index"):
                 return True
@@ -699,25 +489,48 @@ def handle_post(handler, r, body, sess, conn):
             if ext not in ("jpg", "jpeg", "png", "gif", "webp"):
                 handler._err("仅支持 jpg / png / gif / webp 图片")
                 return True
-            sub = time.strftime("%Ym")
-            folder = os.path.join(UPLOAD_DIR, sub)
-            os.makedirs(folder, exist_ok=True)
-            fname = secrets.token_hex(8) + "." + ext
-            with open(os.path.join(folder, fname), "wb") as f:
+            ok_q, msg_q = mp_extra.check_write_permission(conn, sess.get("user"), "image_upload")
+            if not ok_q:
+                handler._err(msg_q, 403)
+                return True
+            os.makedirs(UPLOAD_DIR, exist_ok=True)
+            # 扁平存放 + 128 位随机哈希文件名：不依赖项目目录防重名，URL 为 /uploads/xxx.jpg
+            while True:
+                fname = secrets.token_hex(16) + "." + ext
+                if not os.path.exists(os.path.join(UPLOAD_DIR, fname)):
+                    break
+            with open(os.path.join(UPLOAD_DIR, fname), "wb") as f:
                 f.write(raw)
-            path = "uploads/" + sub + "/" + fname
-            url = base + "/" + path
+            path = "uploads/" + fname
+            url = mp_extra.public_base() + "/" + path
             fields = handler._multipart_fields()
             group = str(fields.get("group") or body.get("group") or "default")
             name = str(fields.get("name") or body.get("name") or os.path.splitext(filename)[0])
-            conn.execute('INSERT INTO mp_image (name,group_name,path,url,ext,size,create_time) VALUES (?,?,?,?,?,?,?)',
-                         (name, group, path, url, ext, str(len(raw)), now_str()))
-            conn.commit()
-            row = dict(conn.execute('SELECT * FROM mp_image WHERE id=?', (conn.execute('SELECT last_insert_rowid()').fetchone()[0],)).fetchone())
-            handler._ok(msg="图片上传成功", row=row)
+            owner = str((sess.get("user") or {}).get("username") or "")
+            dest_fp = os.path.join(UPLOAD_DIR, fname)
+            try:
+                cur = conn.execute('INSERT INTO mp_image (name,group_name,path,url,ext,size,owner,create_time) VALUES (?,?,?,?,?,?,?,?)',
+                                   (name, group, path, url, ext, str(len(raw)), owner, now_str()))
+                conn.commit()
+                found = conn.execute('SELECT * FROM mp_image WHERE id=?', (cur.lastrowid,)).fetchone()
+            except Exception as exc:
+                found = None
+                up_err = str(exc)
+            if not found:
+                if os.path.exists(dest_fp):
+                    os.remove(dest_fp)
+                conn.rollback()
+                handler._err("图片未写入数据库，已回滚磁盘文件：" + up_err)
+                return True
+            row = mp_extra.image_public_dict(dict(found))
+            handler._ok(msg="图片上传成功并已落库", row=row, db_saved=1)
             return True
         if r == "mp/image/delete":
             if not require_perm(handler, conn, sess, "mp:images:index"):
+                return True
+            ok_q, msg_q = mp_extra.check_write_permission(conn, sess.get("user"), "delete")
+            if not ok_q:
+                handler._err(msg_q, 403)
                 return True
             n = 0
             for rid in body.get("ids") or []:
@@ -737,6 +550,10 @@ def handle_post(handler, r, body, sess, conn):
             return True
         if r == "mp/guide/save":
             if not require_perm(handler, conn, sess, "mp:guide:index"):
+                return True
+            ok_q, msg_q = mp_extra.check_write_permission(conn, sess.get("user"), "guide_save")
+            if not ok_q:
+                handler._err(msg_q, 403)
                 return True
             rid = str(body.get("id") or "").strip()
             title = str(body.get("title") or "").strip()
@@ -760,6 +577,10 @@ def handle_post(handler, r, body, sess, conn):
             return True
         if r == "mp/guide/delete":
             if not require_perm(handler, conn, sess, "mp:guide:index"):
+                return True
+            ok_q, msg_q = mp_extra.check_write_permission(conn, sess.get("user"), "delete")
+            if not ok_q:
+                handler._err(msg_q, 403)
                 return True
             n = 0
             for rid in body.get("ids") or []:

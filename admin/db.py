@@ -31,8 +31,6 @@ TABLES = {
     "admin_struct": "sys_admin_struct",
     "admin_role": "sys_admin_role",
     "role_menu": "sys_role_menu",
-    "mp_dataset": "mp_dataset",
-    "mp_dataset_row": "mp_dataset_row",
     "mp_image": "mp_image",
     "mp_guide": "mp_guide",
     "mp_apilog": "mp_apilog",
@@ -130,11 +128,14 @@ def init_db(force=False):
 
 
 MP_SCHEMA = {
-    "mp_dataset": ['code', 'name', 'description', 'fields_json', 'row_count', 'status', 'create_time', 'update_time'],
+    "mp_dataset": ['code', 'name', 'description', 'fields_json', 'row_count', 'status', 'resource_type', 'owner', 'create_time', 'update_time'],
     "mp_dataset_row": ['dataset_id', 'sort', 'data_json', 'create_time', 'update_time'],
-    "mp_image": ['name', 'group_name', 'path', 'url', 'ext', 'size', 'create_time'],
+    "mp_image": ['name', 'group_name', 'path', 'url', 'ext', 'size', 'owner', 'create_time'],
     "mp_guide": ['category', 'title', 'summary', 'content', 'sort', 'status', 'create_time', 'update_time'],
     "mp_apilog": ['code', 'query', 'ip', 'status', 'create_time'],
+    # 唯一新增业务配置表：账号套餐与到期时间表（共用现有 SQLite 数据库，不再按项目分库）
+    "mp_account_plan": ['username', 'plan_name', 'max_datasets', 'max_rows', 'max_images',
+                        'expire_time', 'status', 'remark', 'create_time', 'update_time'],
 }
 
 
@@ -147,7 +148,10 @@ def ensure_mp_schema(conn):
                 conn.execute(f'ALTER TABLE "{tname}" ADD COLUMN "{c}" TEXT NOT NULL DEFAULT ""')
     conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS "idx_mp_dataset_code" ON "mp_dataset" ("code")')
     conn.execute('CREATE INDEX IF NOT EXISTS "idx_mp_dataset_row_ds" ON "mp_dataset_row" ("dataset_id")')
+    conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS "idx_mp_plan_username" ON "mp_account_plan" ("username")')
     conn.commit()
+    import mp_extra
+    mp_extra.ensure_schema(conn)
 
 
 def mp_defaults():
@@ -171,10 +175,22 @@ def ensure_mp_menus(conn):
                 'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 (m["id"], m["name"], m["parent_id"], m["listsort"], m["url"], "0", m["type"], "1", "0",
                  m["perms"], m["icon"], now, now, m["note"]))
-        for rid in ("1", "2"):
+        role_ids = ("1",) if m.get("admin_only") else ("1", "2")
+        for rid in role_ids:
             if not conn.execute('SELECT menu_id FROM sys_role_menu WHERE role_id=? AND menu_id=?', (rid, m["id"])).fetchone():
                 conn.execute('INSERT INTO sys_role_menu (role_id,menu_id) VALUES (?,?)', (rid, m["id"]))
     conn.commit()
+    import mp_extra
+    # 清理已下线的「文字接口配置」菜单 201 与按钮权限 20101（含旧库残留）
+    for mid in ("201", "20101"):
+        conn.execute("DELETE FROM sys_role_menu WHERE menu_id=?", (mid,))
+        conn.execute("DELETE FROM sys_menu WHERE id=?", (mid,))
+    conn.commit()
+    for mid, ordv in (("202", "1"), ("203", "2"), ("204", "3"), ("206", "4"), ("207", "5"), ("205", "6")):
+        conn.execute("UPDATE sys_menu SET listsort=? WHERE id=? AND listsort<>?", (ordv, mid, ordv))
+    conn.commit()
+    mp_extra.ensure_menus(conn)
+    mp_extra.ensure_schema(conn)
 
 
 def mp_seed_defaults(conn):
