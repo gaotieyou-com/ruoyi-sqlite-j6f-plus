@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """SQLite 数据库初始化与连接管理（仅依赖 Python 标准库）"""
-import os, json, sqlite3, hashlib, secrets
+import os, json, sqlite3, hashlib, secrets, time
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "data", "ruoyi.db")
@@ -31,10 +31,20 @@ TABLES = {
     "admin_struct": "sys_admin_struct",
     "admin_role": "sys_admin_role",
     "role_menu": "sys_role_menu",
+    "mp_dataset": "mp_dataset",
+    "mp_dataset_row": "mp_dataset_row",
+    "mp_image": "mp_image",
+    "mp_guide": "mp_guide",
+    "mp_apilog": "mp_apilog",
 }
+
+MP_DEFAULTS_PATH = os.path.join(BASE_DIR, "mp_defaults.json")
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 # 关系表（无自增 id）
 RELATION_TABLES = {"admin_struct", "admin_role", "role_menu"}
+MP_TABLES = {"mp_dataset", "mp_dataset_row", "mp_image", "mp_guide", "mp_apilog"}
 
 
 def hash_password(password, salt=None):
@@ -78,6 +88,8 @@ def init_db(force=False):
                 conn.execute(f'DROP TABLE IF EXISTS "{tname}"')
             conn.commit()
         for mod, tname in TABLES.items():
+            if mod in MP_TABLES:
+                continue
             rows = seed.get(mod, []) or []
             cols = []
             for r in rows:
@@ -94,6 +106,8 @@ def init_db(force=False):
         cnt = conn.execute('SELECT COUNT(*) FROM "sys_admin"').fetchone()[0]
         if cnt == 0:
             for mod, tname in TABLES.items():
+                if mod in MP_TABLES:
+                    continue
                 rows = seed.get(mod, []) or []
                 for r in rows:
                     r = dict(r)
@@ -108,8 +122,99 @@ def init_db(force=False):
                     conn.execute(f'INSERT INTO "{tname}" ({cols_sql}) VALUES ({ph})',
                                  [str(r.get(k, "")) if r.get(k) is not None else "" for k in keys])
             conn.commit()
+        ensure_mp_schema(conn)
+        ensure_mp_menus(conn)
+        mp_seed_defaults(conn)
     finally:
         conn.close()
+
+
+MP_SCHEMA = {
+    "mp_dataset": ['code', 'name', 'description', 'fields_json', 'row_count', 'status', 'create_time', 'update_time'],
+    "mp_dataset_row": ['dataset_id', 'sort', 'data_json', 'create_time', 'update_time'],
+    "mp_image": ['name', 'group_name', 'path', 'url', 'ext', 'size', 'create_time'],
+    "mp_guide": ['category', 'title', 'summary', 'content', 'sort', 'status', 'create_time', 'update_time'],
+    "mp_apilog": ['code', 'query', 'ip', 'status', 'create_time'],
+}
+
+
+def ensure_mp_schema(conn):
+    for tname, cols in MP_SCHEMA.items():
+        _create_table(conn, tname, cols, False)
+        have = set(table_columns(conn, tname))
+        for c in cols:
+            if c not in have:
+                conn.execute(f'ALTER TABLE "{tname}" ADD COLUMN "{c}" TEXT NOT NULL DEFAULT ""')
+    conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS "idx_mp_dataset_code" ON "mp_dataset" ("code")')
+    conn.execute('CREATE INDEX IF NOT EXISTS "idx_mp_dataset_row_ds" ON "mp_dataset_row" ("dataset_id")')
+    conn.commit()
+
+
+def mp_defaults():
+    if os.path.isfile(MP_DEFAULTS_PATH):
+        try:
+            with open(MP_DEFAULTS_PATH, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"guides": [], "menus": [], "demo_images": [], "demo_dataset": {}}
+
+
+def ensure_mp_menus(conn):
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    defaults = mp_defaults()
+    for m in defaults.get("menus", []):
+        exists = conn.execute('SELECT id FROM sys_menu WHERE id=?', (m["id"],)).fetchone()
+        if not exists:
+            conn.execute(
+                'INSERT INTO sys_menu (id,name,parent_id,listsort,url,target,type,status,is_refresh,perms,icon,create_time,update_time,note) '
+                'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                (m["id"], m["name"], m["parent_id"], m["listsort"], m["url"], "0", m["type"], "1", "0",
+                 m["perms"], m["icon"], now, now, m["note"]))
+        for rid in ("1", "2"):
+            if not conn.execute('SELECT menu_id FROM sys_role_menu WHERE role_id=? AND menu_id=?', (rid, m["id"])).fetchone():
+                conn.execute('INSERT INTO sys_role_menu (role_id,menu_id) VALUES (?,?)', (rid, m["id"]))
+    conn.commit()
+
+
+def mp_seed_defaults(conn):
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    if conn.execute("SELECT id FROM sys_config WHERE type = 'mp_seeded' LIMIT 1").fetchone():
+        return
+    defaults = mp_defaults()
+    for i, g in enumerate(defaults.get("guides", [])):
+        conn.execute(
+            'INSERT INTO mp_guide (category,title,summary,content,sort,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
+            (g.get("category", "备案流程"), g["title"], g.get("summary", ""), g.get("content", ""),
+             str(i), "1", now, now))
+    ds = defaults.get("demo_dataset", {})
+    if ds.get("code"):
+        conn.execute(
+            'INSERT INTO mp_dataset (code,name,description,fields_json,row_count,status,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
+            (ds["code"], ds["name"], ds.get("description", ""), json.dumps(ds.get("fields", []), ensure_ascii=False),
+             str(len(ds.get("rows", []))), "1", now, now))
+        dsid = conn.execute('SELECT id FROM mp_dataset WHERE code=?', (ds["code"],)).fetchone()[0]
+        for i, row in enumerate(ds.get("rows", [])):
+            conn.execute(
+                'INSERT INTO mp_dataset_row (dataset_id,sort,data_json,create_time,update_time) VALUES (?,?,?,?,?)',
+                (str(dsid), str(i + 1), json.dumps(row, ensure_ascii=False), now, now))
+    os.makedirs(os.path.join(UPLOAD_DIR, "demo"), exist_ok=True)
+    for im in defaults.get("demo_images", []):
+        src = os.path.join(BASE_DIR, "static", "images", im["file"])
+        if not os.path.isfile(src):
+            continue
+        dst = os.path.join(UPLOAD_DIR, "demo", im["file"])
+        if not os.path.isfile(dst):
+            with open(src, "rb") as f1, open(dst, "wb") as f2:
+                f2.write(f1.read())
+        conn.execute(
+            'INSERT INTO mp_image (name,group_name,path,url,ext,size,create_time) VALUES (?,?,?,?,?,?,?)',
+            (im["name"], "demo", "uploads/demo/" + im["file"], "/uploads/demo/" + im["file"],
+             im["file"].rsplit(".", 1)[-1].lower(), str(os.path.getsize(dst)), now))
+    conn.execute(
+        "INSERT INTO sys_config (title,type,style,is_sys,groups,value,extra,note,listsort,create_time,update_time) "
+        "VALUES ('小程序初始化标记','mp_seeded','text','1','','1','','','0',?,?)", (now, now))
+    conn.commit()
 
 
 def relation_table(mod):

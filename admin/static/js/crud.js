@@ -671,30 +671,157 @@
     }
 
     /* ========== 首页仪表盘 ========== */
+    function lmInline(s) {
+        var links = [];
+        var t = String(s || "").replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, function (_, label, url) {
+            links.push('<a class="lm-a" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>');
+            return "\u0001" + (links.length - 1) + "\u0001";
+        });
+        t = esc(t);
+        t = t.replace(/(https?:\/\/[^\s<"'\u0001，。；、）)]+)/g, function (m) {
+            var clean = m.replace(/[，。；、]+$/, "");
+            return '<a class="lm-a" href="' + clean.replace(/&amp;/g, "&") + '" target="_blank" rel="noopener noreferrer">' + clean + '</a>' + m.slice(clean.length);
+        });
+        t = t.replace(/\u0001(\d+)\u0001/g, function (_, i) { return links[Number(i)]; });
+        t = t.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+             .replace(/`([^`]+)`/g, "<code>$1</code>");
+        return t;
+    }
+
+    function renderLinkmengPanel(md) {
+        var lines = String(md || "").replace(/\r/g, "").split("\n");
+        var title = "LinkMeng · 上云优惠与服务器推荐";
+        var sections = [], cur = null;
+        lines.forEach(function (line) {
+            var h1 = line.match(/^#\s+(.+)/);
+            var h2 = line.match(/^##\s+(.+)/);
+            if (h1) { title = h1[1]; return; }
+            if (h2) { cur = { title: h2[1], lines: [] }; sections.push(cur); return; }
+            if (cur) cur.lines.push(line);
+        });
+
+        var offerSec = sections.filter(function (s) { return s.title.indexOf("优惠入口") >= 0; })[0] || sections[0];
+        var offers = [];
+        if (offerSec) {
+            offerSec.lines.forEach(function (raw) {
+                var line = raw.replace(/^\s+|\s+$/g, "");
+                if (line.charAt(0) !== "|") return;
+                var endBar = line.lastIndexOf("|");
+                if (endBar <= 0) return;
+                var cells = line.slice(1, endBar).split("|").map(function (c) { return c.replace(/^\s+|\s+$/g, ""); });
+                if (cells.length < 4) return;
+                if (cells[0].indexOf("云厂商") >= 0 || cells[0].replace(/[\s:]/g, "").replace(/-/g, "") === "") return;
+                var m = cells[2].match(/\[([^\]]+)\]\(([^)]+)\)/);
+                var label = m ? m[1] : cells[2];
+                var url = m ? m[2] : cells[2];
+                if (!/^https?:\/\//i.test(url)) return;
+                offers.push({
+                    vendor: cells[0].replace(/\*/g, ""),
+                    name: cells[1].replace(/\*\*/g, ""),
+                    label: label,
+                    url: url,
+                    note: cells[3].replace(/\*\*/g, "")
+                });
+            });
+        }
+
+        var tipsSec = sections.filter(function (s) { return s.title.indexOf("建议") >= 0; })[0] || sections[1];
+        var tipsIntro = "", tips = [];
+        if (tipsSec) {
+            tipsSec.lines.forEach(function (raw) {
+                var line = raw.replace(/^\s+|\s+$/g, "");
+                if (!line) return;
+                var m = line.match(/^(\d+)\.\s*\*\*([^*]+)\*\*[:：]?\s*(.*)$/);
+                if (m) {
+                    tips.push({ no: m[1], title: m[2], body: m[3], subs: [] });
+                } else if (tips.length) {
+                    tips[tips.length - 1].subs.push(line.replace(/^[-*]\s+/, ""));
+                } else {
+                    tipsIntro = line;
+                }
+            });
+        }
+
+        var disSec = sections.filter(function (s) { return s.title.indexOf("免责") >= 0; })[0];
+        var dis = [];
+        if (disSec) {
+            disSec.lines.forEach(function (raw) {
+                var line = raw.replace(/^\s*[-*]\s*/, "").replace(/^\s+|\s+$/g, "");
+                if (line) dis.push(line);
+            });
+        }
+
+        var offerTitle = offerSec ? offerSec.title.replace(/^[一二三四五六七八九十]+、\s*/, "") : "官方优惠入口";
+        var tipsTitle = tipsSec ? tipsSec.title.replace(/^[一二三四五六七八九十]+、\s*/, "") : "本项目选购与部署建议";
+
+        var html = '<div class="dash-panel lm-panel">' +
+            '<div class="dash-panel-head lm-head"><span><i class="fa fa-cloud"></i>' + esc(title) + '</span>' +
+            '<span class="lm-src">linkmeng/README.md</span></div>' +
+            '<div class="dash-panel-body lm-body">';
+        if (offers.length) {
+            html += '<div class="lm-sub-title"><i class="fa fa-link"></i>' + esc(offerTitle) + '</div><div class="lm-offers">' +
+                offers.map(function (o) {
+                    var vc = o.vendor.indexOf("腾讯") >= 0 ? "lm-vendor lm-vendor-tx" : "lm-vendor";
+                    return '<div class="lm-offer">' +
+                        '<div class="lm-offer-main"><div class="lm-offer-top"><span class="' + vc + '">' + esc(o.vendor) + '</span><strong>' + esc(o.name) + '</strong></div>' +
+                        '<div class="lm-offer-note">' + esc(o.note) + '</div></div>' +
+                        '<div class="lm-offer-side">' +
+                        '<a class="lm-offer-link" href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">' + esc(o.label) + ' <i class="fa fa-external-link-square-o"></i></a>' +
+                        '<a class="lm-offer-url" href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer" title="' + esc(o.url) + '">' + esc(o.url) + '</a>' +
+                        '</div></div>';
+                }).join("") + '</div>';
+        }
+        if (tips.length || tipsIntro) {
+            html += '<div class="lm-sub-title lm-sub-title-2"><i class="fa fa-rocket"></i>' + esc(tipsTitle) + '</div>';
+            if (tipsIntro) html += '<div class="lm-tips-intro">' + lmInline(tipsIntro) + '</div>';
+            html += '<div class="lm-tips">' + tips.map(function (t) {
+                var b = (t.body ? '<div class="lm-tip-p">' + lmInline(t.body) + '</div>' : '') +
+                    t.subs.map(function (s) { return '<div class="lm-tip-p lm-tip-sub">' + lmInline(s) + '</div>'; }).join("");
+                return '<div class="lm-tip"><div class="lm-tip-head"><span class="lm-num">' + esc(t.no) + '</span>' + esc(t.title) + '</div><div class="lm-tip-body">' + b + '</div></div>';
+            }).join("") + '</div>';
+        }
+        if (dis.length) {
+            html += '<div class="lm-disclaimer"><i class="fa fa-info-circle"></i>' + dis.map(function (d) { return lmInline(d.replace(/[。；]+$/, "")); }).join("；") + '。</div>';
+        }
+        html += '</div></div>';
+        return html;
+    }
+
     function renderHome() {
         api("/api/dashboard").then(function (res) {
             var st = res.stats || {};
             var cards = [
-                { k: "admin", name: "人员数量", icon: "fa-users", color: "#3c8dbc" },
-                { k: "role", name: "角色数量", icon: "fa-user-secret", color: "#5cb85c" },
-                { k: "menu", name: "菜单数量", icon: "fa-bars", color: "#f0ad4e" },
-                { k: "notice", name: "通知公告", icon: "fa-bell", color: "#d9534f" },
-                { k: "weblist", name: "内容信息", icon: "fa-file-text", color: "#23c6c8" },
-                { k: "website", name: "站点数量", icon: "fa-globe", color: "#8e44ad" },
-                { k: "loginlog", name: "登录日志", icon: "fa-history", color: "#34495e" },
-                { k: "config", name: "系统参数", icon: "fa-cogs", color: "#e67e22" }
+                { k: "mp_dataset", name: "文字接口", icon: "fa-file-text-o", color: "#07c160", go: "mp_dataset" },
+                { k: "mp_image", name: "图片素材", icon: "fa-picture-o", color: "#06ad56", go: "mp_images" },
+                { k: "mp_guide", name: "备案教程", icon: "fa-book", color: "#10aeff", go: "mp_guide" },
+                { k: "admin", name: "后台人员", icon: "fa-users", color: "#1aad19", go: "admin" },
+                { k: "role", name: "角色权限", icon: "fa-user-secret", color: "#059a4c", go: "role" },
+                { k: "menu", name: "菜单节点", icon: "fa-bars", color: "#f5a623", go: "menu" },
+                { k: "weblist", name: "内容信息", icon: "fa-globe", color: "#8e44ad", go: "weblist" },
+                { k: "loginlog", name: "登录日志", icon: "fa-history", color: "#546e60", go: "loginlog" }
             ];
             var html = '<div class="container-div">' +
-                '<div class="welcome-banner"><div><h2>欢迎使用 ruoyi-sqlite 版</h2>' +
-                '<p>完整复刻原系统菜单、列表、表单与验证码登录，所有数据均存储于本地 SQLite 数据库。</p></div>' +
-                '<div class="qr"><img src="static/images/qrcode.png" alt=""><span>微信测试公众号<br>（预览微信应用请先关注）</span></div></div>' +
+                '<div class="welcome-banner"><div><h2>欢迎使用小程序轻量化后台</h2>' +
+                '<p>文字接口配置 · 表格批量导入 · 一键生成接口 JSON · 静态 JSON 下载 · 图片直链 · 备案教程 · 角色权限管理，上传 PHP 服务器即自动运行。</p></div>' +
+                '<div class="qr"><img src="static/images/qrcode.png" alt=""><span>微信绿色主题<br>PHP + SQLite 零依赖部署</span></div></div>' +
                 '<div class="dash-stats">' + cards.map(function (c) {
-                    return '<div class="stat-card" data-go="' + (c.k === "admin" ? "admin" : c.k === "role" ? "role" :
-                        c.k === "menu" ? "menu" : c.k === "notice" ? "notice" : c.k === "weblist" ? "weblist" :
-                        c.k === "website" ? "website" : c.k === "config" ? "config" : "loginlog") + '">' +
+                    return '<div class="stat-card" data-go="' + c.go + '">' +
                         '<div class="stat-icon" style="background:' + c.color + '"><i class="fa ' + c.icon + '"></i></div>' +
                         '<div class="stat-info"><div class="num">' + (st[c.k] || 0) + '</div><div class="label">' + c.name + '</div></div></div>';
-                }).join("") + '</div></div>';
+                }).join("") + '</div>' +
+                renderLinkmengPanel(res.linkmeng) +
+                '<div class="dash-row"><div class="dash-panel"><div class="dash-panel-head"><i class="fa fa-bolt"></i>快速开始</div>' +
+                '<div class="dash-panel-body"><ul class="simple-list">' +
+                '<li><span>1. 进入「文字接口配置」，新建接口或<b>批量导入 Excel / CSV 表格</b></span><span class="muted">STEP 1</span></li>' +
+                '<li><span>2. 进入「接口清单生成」，一键复制接口列表 JSON 与小程序调用代码</span><span class="muted">STEP 2</span></li>' +
+                '<li><span>3. 进入「静态 JSON 下载」，生成 <code>/data/XXX.json</code> 给非接口小程序</span><span class="muted">STEP 3</span></li>' +
+                '<li><span>4. 进入「图片素材」上传图片，复制直链给小程序 <code>&lt;image&gt;</code></span><span class="muted">STEP 4</span></li>' +
+                '<li><span>5. 进入「小程序备案教程」，查看并维护备案流程与材料清单</span><span class="muted">STEP 5</span></li>' +
+                '</ul></div></div><div class="dash-panel"><div class="dash-panel-head"><i class="fa fa-history"></i>最近登录</div>' +
+                '<div class="dash-panel-body"><ul class="simple-list">' +
+                (res.logs || []).slice(0, 6).map(function (l) {
+                    return '<li><span>' + esc(l.login_name) + ' · ' + esc(l.msg) + '</span><span class="muted">' + esc(l.login_time) + '</span></li>';
+                }).join("") + '</ul></div></div></div></div>';
             $("#contentRoot").innerHTML = html;
             $$("[data-go]", document.body).forEach(function (el) {
                 el.onclick = function () { window.parent.openTabByModule(el.getAttribute("data-go")); };
@@ -784,6 +911,7 @@
             if (p === "/admin/home" || p === "/" || p === "") return renderHome();
             if (p === "/admin/config/site") return renderSiteConfig();
             if (p === "/admin/staticapi/index") return renderStaticApi();
+            if (window.MP && p.indexOf("/admin/mp_") === 0) return window.MP.render(p);
             var m = p.match(/^\/admin\/([a-z_]+)\/index$/);
             if (m && MODULES[m[1]]) return renderModule(m[1]);
             $("#contentRoot").innerHTML = '<div class="container-div"><div class="empty-row">页面不存在：' + esc(p) + '</div></div>';

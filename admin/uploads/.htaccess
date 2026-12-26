@@ -1,0 +1,11 @@
+Options -Indexes
+# 禁止在上传目录执行脚本，仅允许图片被小程序访问
+<FilesMatch "\.(php|phtml|php3|php4|php5|py|sh|htaccess)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

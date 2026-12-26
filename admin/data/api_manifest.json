@@ -1,0 +1,173 @@
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "base": "http://127.0.0.1:8891",
+    "apis": [
+      {
+        "name": "接口列表 JSON",
+        "code": "mp/list",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/list",
+        "params": "",
+        "desc": "返回全部已启用的文字接口清单与链接",
+        "type": "system"
+      },
+      {
+        "name": "完整接口清单",
+        "code": "mp/manifest",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/manifest",
+        "params": "",
+        "desc": "一次性返回文字接口、图片、备案教程与静态 JSON 地址",
+        "type": "system"
+      },
+      {
+        "name": "图片素材列表",
+        "code": "mp/images",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/images",
+        "params": "group=default&page=1&limit=20",
+        "desc": "供小程序获取图片直链",
+        "type": "image"
+      },
+      {
+        "name": "小程序备案教程",
+        "code": "mp/guide",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/guide",
+        "params": "id=&category=",
+        "desc": "获取备案教程列表或详情",
+        "type": "guide"
+      },
+      {
+        "name": "示例文字接口",
+        "code": "demo_text",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=demo_text",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "演示如何配置文字数据并生成统一 JSON，可在后台直接修改或删除",
+        "type": "dataset",
+        "fields": [
+          "title",
+          "content",
+          "sort",
+          "status"
+        ],
+        "static_url": ""
+      },
+      {
+        "name": "测试公告",
+        "code": "test_notice",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=test_notice",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "集成测试",
+        "type": "dataset",
+        "fields": [
+          "标题",
+          "内容",
+          "状态"
+        ],
+        "static_url": ""
+      },
+      {
+        "name": "E2E表格导入",
+        "code": "e2e_xlsx_f55724",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=e2e_xlsx_f55724",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "文字接口数据查询",
+        "type": "dataset",
+        "fields": [
+          "标题",
+          "内容",
+          "排序"
+        ],
+        "static_url": "http://127.0.0.1:8891/data/e2e_xlsx_f55724.json"
+      },
+      {
+        "name": "E2E CSV导入",
+        "code": "e2e_csv_16333b",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=e2e_csv_16333b",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "文字接口数据查询",
+        "type": "dataset",
+        "fields": [
+          "标题",
+          "内容"
+        ],
+        "static_url": "http://127.0.0.1:8891/data/e2e_csv_16333b.json"
+      }
+    ],
+    "images": [
+      {
+        "id": 2,
+        "name": "示例头像",
+        "group_name": "demo",
+        "url": "/uploads/demo/profile.jpg",
+        "ext": "jpg",
+        "size": "81131",
+        "create_time": "2026-12-25 20:19:30"
+      },
+      {
+        "id": 1,
+        "name": "示例二维码",
+        "group_name": "demo",
+        "url": "/uploads/demo/qrcode.png",
+        "ext": "png",
+        "size": "28212",
+        "create_time": "2026-12-25 20:19:30"
+      }
+    ],
+    "guides": [
+      {
+        "id": 1,
+        "category": "备案流程",
+        "title": "一、小程序备案总览与时间线",
+        "summary": "未备案的小程序将无法上架与发布新版本，按「主体认证 → 填报备案信息 → 平台初审 → 管局审核 → 备案号展示」五步完成，通常 1~20 个工作日。",
+        "create_time": "2026-12-25 20:19:30"
+      },
+      {
+        "id": 2,
+        "category": "备案材料",
+        "title": "二、备案所需材料清单（按主体类型）",
+        "summary": "企业主体需营业执照、法人身份证、负责人身份证与核验；个人主体暂不支持小程序备案（需为组织/企业/个体工商户）。",
+        "create_time": "2026-12-25 20:19:30"
+      },
+      {
+        "id": 3,
+        "category": "信息填报",
+        "title": "三、服务类目与小程序信息填写要点",
+        "summary": "服务类目必须与实际功能一致；选择「工具 / 信息查询」类目时，后台文字接口与图片素材功能一般无需额外前置资质。",
+        "create_time": "2026-12-25 20:19:30"
+      },
+      {
+        "id": 4,
+        "category": "审核与核验",
+        "title": "四、提交审核、短信核验与备案号展示",
+        "summary": "管局审核期间会发送工信部短信核验码，需在 24 小时内完成；通过后必须在小程序内展示备案号并跳转工信部备案系统。",
+        "create_time": "2026-12-25 20:19:30"
+      },
+      {
+        "id": 5,
+        "category": "常见问题",
+        "title": "五、备案高频驳回原因与解决办法",
+        "summary": "最常见驳回：主体不一致、类目与功能不符、证件模糊、负责人手机号无法核验、名称涉及前置审批。",
+        "create_time": "2026-12-25 20:19:30"
+      },
+      {
+        "id": 6,
+        "category": "小程序对接",
+        "title": "六、本后台接口与小程序调用速查",
+        "summary": "统一返回格式、接口清单、静态 JSON 与图片直链，复制即可在小程序 wx.request 中使用。",
+        "create_time": "2026-12-25 20:19:30"
+      }
+    ]
+  },
+  "meta": {
+    "time": "2026-12-25 20:31:07",
+    "timestamp": 1798201867
+  }
+}

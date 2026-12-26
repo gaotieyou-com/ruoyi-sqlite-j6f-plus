@@ -1,0 +1,210 @@
+{
+  "guides": [
+    {
+      "category": "备案流程",
+      "title": "一、小程序备案总览与时间线",
+      "summary": "未备案的小程序将无法上架与发布新版本，按「主体认证 → 填报备案信息 → 平台初审 → 管局审核 → 备案号展示」五步完成，通常 1~20 个工作日。",
+      "content": "【重要前提】\n1. 小程序已完成微信认证（企业/组织主体），且认证主体与备案主体一致。\n2. 小程序名称、头像、简介不得涉及未取得许可的前置审批类目。\n3. 已完成服务器域名配置（HTTPS + 已备案域名），本后台上传至该域名即可。\n\n【流程时间线】\nStep 1 主体信息核验：在微信公众平台「设置 → 小程序备案」填写主体证件、法人/负责人信息，微信支付验证或法人扫脸核验，约 1~3 天。\nStep 2 填写小程序信息：名称、服务类目、简介、前置审批/特殊资质、负责人与应急联系人。\nStep 3 平台初审：腾讯客服审核，一般 1~3 个工作日，退回后按意见修改重提。\nStep 4 管局审核：各省通信管理局审核，一般 5~20 个工作日，会发送短信核验，务必在 24 小时内完成短信核验。\nStep 5 备案完成：获得「粤ICP备XXXXXXXX号-X」备案号，须在小程序「关于」页面显著位置展示，并在 30 日内完成工信部备案核验。\n\n【本后台配合】\n备案教程栏目可直接在后台编辑；小程序可通过公开接口 mp/guide 拉取最新教程展示给用户。",
+      "sort": "0",
+      "status": "1"
+    },
+    {
+      "category": "备案材料",
+      "title": "二、备案所需材料清单（按主体类型）",
+      "summary": "企业主体需营业执照、法人身份证、负责人身份证与核验；个人主体暂不支持小程序备案（需为组织/企业/个体工商户）。",
+      "content": "【企业 / 个体工商户】\n1. 营业执照原件扫描件（清晰、四角完整、在有效期内）。\n2. 法定代表人身份证正反面照片 + 手机号。\n3. 小程序负责人身份证正反面 + 手机号 + 任职证明（部分省份要求）。\n4. 应急联系人姓名与手机号（不可与负责人相同）。\n5. 如服务类目涉及特殊行业：增值电信业务经营许可证、食品经营许可证、ICP 许可证、软件著作权等对应资质。\n6. 域名证书与服务器信息（若使用 API 或静态 JSON 域名，需已完成网站备案）。\n\n【事业单位 / 社会组织】\n1. 事业单位法人证书 / 社会组织登记证书。\n2. 法定代表人身份证与负责人信息。\n3. 对应类目的资质文件。\n\n【避坑提示】\n· 证件照片不要加水印或过度压缩，建议 JPG/PNG 且小于 2MB。\n· 主体名称必须与微信认证主体、营业执照完全一致，一字不差。\n· 负责人手机号需本人实名，管局会发短信核验。",
+      "sort": "1",
+      "status": "1"
+    },
+    {
+      "category": "信息填报",
+      "title": "三、服务类目与小程序信息填写要点",
+      "summary": "服务类目必须与实际功能一致；选择「工具 / 信息查询」类目时，后台文字接口与图片素材功能一般无需额外前置资质。",
+      "content": "【类目选择】\n1. 进入「微信公众平台 → 小程序备案 → 填写备案信息 → 服务类目」。\n2. 轻量化数据查询、图文展示类小程序常选：工具 → 信息查询 / 效率 / 备忘录；或「资讯 → 信息资讯」。\n3. 涉及「新闻、医疗、教育、金融、直播、电商、餐饮」等类目需提供对应主管部门批文或许可证，切勿错选导致驳回。\n\n【填写规范】\n· 小程序名称：不得含「中国」「国家」「最高级」等敏感词，不得与已备案名称重复。\n· 服务内容描述：写明「提供XX信息查询、图文展示与用户留言等轻量化服务」，与后台实际接口一一对应。\n· 小程序图标与封面：不得使用国旗、国徽、党徽及侵权图片。\n\n【域名与接口】\n· 本后台的公开接口统一返回 {code, msg, data, meta}，配置 request 合法域名为你的 HTTPS 域名即可。\n· 若小程序使用静态 JSON 文件（/data/xxx.json），同样需在 request 合法域名白名单中。\n· 图片域名需加入 downloadFile 合法域名，或在「 socket / 业务域名」按需配置。",
+      "sort": "2",
+      "status": "1"
+    },
+    {
+      "category": "审核与核验",
+      "title": "四、提交审核、短信核验与备案号展示",
+      "summary": "管局审核期间会发送工信部短信核验码，需在 24 小时内完成；通过后必须在小程序内展示备案号并跳转工信部备案系统。",
+      "content": "【提交后做什么】\n1. 微信平台初审：留意「小程序备案」状态与站内信，被驳回时按「驳回原因」逐条修改后重新提交。\n2. 管局短信核验：收到 [工信部] 短信后，按链接进入 https://beian.miit.gov.cn 输入核验码；超时未核验会直接退回。\n3. 备案通过：在「设置 → 小程序备案」复制备案号，例如「京ICP备2026XXXXXX号-1X」。\n\n【必须展示】\n在小程序「关于 / 我的」页面显著位置展示：\n  备案号：XXICP备XXXXXXXX号-X\n并支持点击跳转工信部备案查询系统（web-view 或复制后浏览器打开）。\n\n【变更与注销】\n· 小程序主体、名称、负责人变更需同步提交备案变更。\n· 不再运营的小程序应及时注销备案，避免主体下号段占用。\n· 本后台把备案号写入「网站设置 → 基本设置」或直接作为文字接口维护，小程序动态拉取展示即可，无需发版。",
+      "sort": "3",
+      "status": "1"
+    },
+    {
+      "category": "常见问题",
+      "title": "五、备案高频驳回原因与解决办法",
+      "summary": "最常见驳回：主体不一致、类目与功能不符、证件模糊、负责人手机号无法核验、名称涉及前置审批。",
+      "content": "Q1：提示「主体信息不一致」？\nA：微信认证主体、营业执照、备案填报主体三者必须完全一致；若曾变更企业名称，先完成微信认证主体变更再备案。\n\nQ2：提示「服务类目需前置审批」？\nA：更换为与实际功能匹配且无需前置审批的类目，或补齐许可证后再提交。\n\nQ3：收不到工信部短信核验？\nA：确认负责人手机号无误、未拦截 106 开头短信；可在备案系统重新发送核验码，24 小时内完成。\n\nQ4：备案要多久？\nA：平台初审通常 1~3 个工作日，管局审核一般 5~20 个工作日，各省快慢不同。\n\nQ5：已经上线的小程序没备案怎么办？\nA：尽快在公众平台补办备案，未备案的新版本发布会被拦截；部分存量小程序会被限制搜索或新用户访问。\n\nQ6：后台接口需要额外备案吗？\nA：接口所用域名必须已完成网站备案（ICP 备案）并开启 HTTPS；本后台上传到已备案域名的子目录即可，共用该域名备案。",
+      "sort": "4",
+      "status": "1"
+    },
+    {
+      "category": "小程序对接",
+      "title": "六、本后台接口与小程序调用速查",
+      "summary": "统一返回格式、接口清单、静态 JSON 与图片直链，复制即可在小程序 wx.request 中使用。",
+      "content": "【统一响应格式】\n{ \"code\": 0, \"msg\": \"ok\", \"data\": {}, \"meta\": { \"time\": \"...\", \"timestamp\": 0 } }\n成功 code = 0，失败为非 0，data 为 null。\n\n【常用接口】\n· GET  api.php?r=mp/list                     接口列表 JSON（一键生成）\n· GET  api.php?r=mp/get&code=xxx&page=1&limit=20   读取文字接口数据\n· GET  api.php?r=mp/info&code=xxx            获取字段与说明\n· GET  api.php?r=mp/images&group=default     图片列表\n· GET  api.php?r=mp/guide                    备案教程列表\n· GET  api.php?r=mp/manifest                 完整接口清单\n\n【wx.request 示例】\nwx.request({\n  url: 'https://你的域名/admin/api.php?r=mp/get',\n  data: { code: 'notice', page: 1, limit: 20 },\n  success(res) {\n    if (res.data.code === 0) console.log(res.data.data.rows);\n  }\n});\n\n【非接口小程序（只读静态 JSON）】\n后台「静态 JSON 下载」一键生成 /data/xxx.json：\nwx.request({ url: 'https://你的域名/admin/data/notice.json', success: ... });\n\n【图片直链】\n后台「图片素材」上传后复制 URL，直接用于 <image src=\"...\"> 或 wx.downloadFile。",
+      "sort": "5",
+      "status": "1"
+    }
+  ],
+  "demo_dataset": {
+    "code": "demo_text",
+    "name": "示例文字接口",
+    "description": "演示如何配置文字数据并生成统一 JSON，可在后台直接修改或删除",
+    "fields": [
+      "title",
+      "content",
+      "sort",
+      "status"
+    ],
+    "rows": [
+      {
+        "title": "欢迎使用小程序轻量化后台",
+        "content": "上传 PHP 服务器即可自动运行，支持角色权限管理。",
+        "sort": "1",
+        "status": "1"
+      },
+      {
+        "title": "配置文字接口",
+        "content": "支持 Excel / CSV 批量导入，一键生成接口清单与静态 JSON。",
+        "sort": "2",
+        "status": "1"
+      }
+    ]
+  },
+  "demo_images": [
+    {
+      "file": "qrcode.png",
+      "name": "示例二维码"
+    },
+    {
+      "file": "profile.jpg",
+      "name": "示例头像"
+    }
+  ],
+  "menus": [
+    {
+      "id": "200",
+      "parent_id": "0",
+      "name": "小程序数据",
+      "type": "M",
+      "url": "",
+      "perms": "",
+      "icon": "fa fa-weixin",
+      "listsort": "5",
+      "note": "小程序接口与素材"
+    },
+    {
+      "id": "201",
+      "parent_id": "200",
+      "name": "文字接口配置",
+      "type": "C",
+      "url": "/admin/mp_dataset/index",
+      "perms": "mp:dataset:index",
+      "icon": "fa fa-file-text-o",
+      "listsort": "1",
+      "note": "文字接口与表格导入"
+    },
+    {
+      "id": "202",
+      "parent_id": "200",
+      "name": "接口清单生成",
+      "type": "C",
+      "url": "/admin/mp_apilist/index",
+      "perms": "mp:apilist:index",
+      "icon": "fa fa-cubes",
+      "listsort": "2",
+      "note": "一键生成接口列表 JSON"
+    },
+    {
+      "id": "203",
+      "parent_id": "200",
+      "name": "静态 JSON 下载",
+      "type": "C",
+      "url": "/admin/mp_static/index",
+      "perms": "mp:static:index",
+      "icon": "fa fa-cloud-download",
+      "listsort": "3",
+      "note": "生成 /data/XXX.json"
+    },
+    {
+      "id": "204",
+      "parent_id": "200",
+      "name": "图片素材",
+      "type": "C",
+      "url": "/admin/mp_images/index",
+      "perms": "mp:images:index",
+      "icon": "fa fa-picture-o",
+      "listsort": "4",
+      "note": "图片上传与直链"
+    },
+    {
+      "id": "210",
+      "parent_id": "0",
+      "name": "备案助手",
+      "type": "M",
+      "url": "",
+      "perms": "",
+      "icon": "fa fa-book",
+      "listsort": "6",
+      "note": "小程序备案教程"
+    },
+    {
+      "id": "211",
+      "parent_id": "210",
+      "name": "小程序备案教程",
+      "type": "C",
+      "url": "/admin/mp_guide/index",
+      "perms": "mp:guide:index",
+      "icon": "fa fa-graduation-cap",
+      "listsort": "1",
+      "note": "备案教程栏目维护"
+    },
+    {
+      "id": "20101",
+      "parent_id": "201",
+      "name": "接口编辑与导入",
+      "type": "F",
+      "url": "",
+      "perms": "mp:dataset:edit",
+      "icon": "",
+      "listsort": "1",
+      "note": ""
+    },
+    {
+      "id": "20301",
+      "parent_id": "203",
+      "name": "生成静态文件",
+      "type": "F",
+      "url": "",
+      "perms": "mp:static:build",
+      "icon": "",
+      "listsort": "1",
+      "note": ""
+    },
+    {
+      "id": "20401",
+      "parent_id": "204",
+      "name": "图片上传与删除",
+      "type": "F",
+      "url": "",
+      "perms": "mp:images:upload",
+      "icon": "",
+      "listsort": "1",
+      "note": ""
+    },
+    {
+      "id": "21101",
+      "parent_id": "211",
+      "name": "教程编辑",
+      "type": "F",
+      "url": "",
+      "perms": "mp:guide:edit",
+      "icon": "",
+      "listsort": "1",
+      "note": ""
+    }
+  ]
+}

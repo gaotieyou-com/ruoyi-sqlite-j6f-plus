@@ -2,13 +2,55 @@
 """ruoyi-sqlite / 若依风格 HTML + SQLite 版 · 本地服务
 仅使用 Python 标准库，双击 start.bat 即可运行。
 """
-import os, sys, json, time, random, string, secrets, threading, urllib.parse, csv, io
+import os, sys, json, time, random, string, secrets, threading, urllib.parse, csv, io, re, email.parser
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from socketserver import TCPServer
 import db
+import mp_api
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+def load_linkmeng_markdown():
+    candidates = [
+        os.path.join(os.path.dirname(BASE_DIR), "linkmeng", "README.md"),
+        os.path.join(BASE_DIR, "linkmeng", "README.md"),
+    ]
+    for p in candidates:
+        try:
+            if os.path.isfile(p):
+                with open(p, "r", encoding="utf-8") as f:
+                    s = f.read()
+                    if s.strip():
+                        return s
+        except Exception:
+            pass
+    return """# LinkMeng · 上云优惠与服务器推荐
+
+## 一、官方优惠入口
+
+| 云厂商 | 活动名称 | 专属入口 | 权益说明 |
+| :--- | :--- | :--- | :--- |
+| **阿里云** | 云小站官方上云特惠 | [立即进入阿里云云小站](https://www.aliyun.com/minisite/goods?userCode=qqbc2usq) | 云小站专属折扣优惠，汇集爆款云产品 |
+| **腾讯云** | 腾讯云官方上云活动 | [立即进入腾讯云活动页](https://cloud.tencent.com/act/cps/redirect?redirect=2446&cps_key=50f8a4cb23c2e06ea4eb495d47786825&from=console) | 腾讯云官方活动专属推广通道 |
+
+## 二、本项目选购与部署建议
+
+本项目后台采用 **PHP + SQLite**（兼容 Python 本地预览），前端为轻量级静态门户，对服务器配置要求较低：
+
+1. **服务器类型**：个人或小型小程序项目优先选择「轻量应用服务器」，带宽和流量包通常比同价位传统云服务器更实用。
+2. **最低配置参考**：1 核 1G / 1 核 2G 即可起步；若同时运行较多站点或管理后台任务，建议 2 核 2G。
+3. **运行环境**：PHP 5.6 ~ 8.x，需开启 sqlite3 或 pdo_sqlite 扩展；Nginx 或 Apache（宝塔面板、LNMP 一键包均可）；admin/data/ 与 admin/uploads/ 需可写（权限 755）。
+4. **域名与备案**：大陆境内服务器绑定域名需完成 ICP 备案，小程序 wx.request 还需配置 HTTPS 合法域名；免备案可选中国香港或海外节点。
+5. **优惠与续费提示**：新客专享、首购特惠通常仅限未购买过对应产品的账号；部分低价活动机续费价格高于首购价，下单前请查看续费规则。
+6. **早鸟备案期间使用提示**：如临时使用，确认图片和文字资源符合政策前提下，上传审核后可直接启用 https://j6f.cn 添加到微信小程序白名单，只需9.9一年。
+
+## 三、免责声明
+
+- 本文档仅整理云厂商公开活动入口及推广链接，不代表云厂商官方担保或承诺固定折扣。
+- 实际可购买配置、地域、带宽、流量、活动有效期及返佣到账规则，请以阿里云、腾讯云官网订单页与活动规则说明为准。
+"""
+
+
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8891
 
 SESSION_TTL = 7200
@@ -351,21 +393,59 @@ class Handler(BaseHTTPRequestHandler):
         except BrokenPipeError:
             pass
 
+    def _read_raw_body(self):
+        # 请求体只读一次并缓存，避免 _json_body 先消费掉 multipart 数据
+        if getattr(self, "_raw_body", None) is None:
+            n = int(self.headers.get("Content-Length", "0"))
+            self._raw_body = self.rfile.read(n) if n else b""
+        return self._raw_body
+
     def _json_body(self):
         try:
-            n = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(n).decode("utf-8") if n else "{}"
+            raw = self._read_raw_body().decode("utf-8")
             return json.loads(raw) if raw.strip() else {}
         except Exception:
             return {}
 
     def _form_body(self):
         try:
-            n = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(n).decode("utf-8") if n else ""
+            raw = self._read_raw_body().decode("utf-8")
             return {k: v[0] for k, v in urllib.parse.parse_qs(raw, keep_blank_values=True).items()}
         except Exception:
             return {}
+
+    def _multipart_parts(self):
+        ctype = self.headers.get("Content-Type", "")
+        try:
+            raw = self._read_raw_body()
+            head = ("Content-Type: " + ctype + "\r\nMIME-Version: 1.0\r\n\r\n").encode("utf-8")
+            msg = email.parser.BytesParser().parsebytes(head + raw)
+            out = []
+            if not msg.is_multipart():
+                return out
+            # Python 3.13 的 Message 不再提供 iter_parts()，直接遍历 multipart 子部分
+            for p in msg.get_payload():
+                if not hasattr(p, "get_param"):
+                    continue
+                name = p.get_param("name", header="content-disposition")
+                filename = p.get_filename()
+                out.append((name, filename, p.get_payload(decode=True) or b""))
+            return out
+        except Exception:
+            return []
+
+    def _multipart_fields(self):
+        out = {}
+        for name, filename, payload in self._multipart_parts():
+            if name and not filename:
+                out[name] = payload.decode("utf-8", "replace")
+        return out
+
+    def _multipart_file(self):
+        for name, filename, payload in self._multipart_parts():
+            if filename:
+                return payload, filename
+        return b"", ""
 
     def _ok(self, **kw):
         out = {"success": True, "code": 0, "msg": "操作成功"}
@@ -386,6 +466,31 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
         tok, sess = get_session(self)
+
+        if path.startswith("/api/"):
+            r = path[5:]
+            if r.startswith("mp/") or r == "menu":
+                conn = db.connect()
+                try:
+                    if mp_api.handle_get(self, r, qs, sess, conn):
+                        return
+                finally:
+                    conn.close()
+
+        if path.startswith("/data/") or path.startswith("/uploads/"):
+            rel = path.lstrip("/")
+            full = os.path.normpath(os.path.join(BASE_DIR, rel))
+            ext = os.path.splitext(full)[1].lower()
+            if full.startswith(BASE_DIR + os.sep) and os.path.isfile(full) \
+                    and (path.startswith("/uploads/") or ext == ".json"):
+                ctype = {".json": "application/json; charset=utf-8", ".png": "image/png",
+                         ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+                         ".webp": "image/webp"}.get(ext, "application/octet-stream")
+                with open(full, "rb") as f:
+                    self._send(f.read(), ctype)
+                return
+            self._send("Not Found", "text/plain; charset=utf-8", 404)
+            return
 
         if path in ("/api/captcha", "/captcha/admin"):
             code = make_captcha_code()
@@ -419,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
                     stats[k] = conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
                 logs = [dict(r) for r in conn.execute('SELECT * FROM sys_loginlog ORDER BY id DESC LIMIT 8')]
                 notices = [dict(r) for r in conn.execute('SELECT * FROM sys_notice ORDER BY id DESC LIMIT 5')]
-                self._ok(stats=stats, logs=logs, notices=notices)
+                self._ok(stats=stats, logs=logs, notices=notices, linkmeng=load_linkmeng_markdown())
             finally:
                 conn.close()
             return
@@ -511,6 +616,14 @@ class Handler(BaseHTTPRequestHandler):
         tok, sess = get_session(self)
         body = self._json_body()
 
+        if path.startswith("/api/mp/"):
+            conn = db.connect()
+            try:
+                if mp_api.handle_post(self, path[5:], body, sess, conn):
+                    return
+            finally:
+                conn.close()
+
         if path == "/api/login":
             code = str(body.get("captcha", "")).strip().lower()
             expected = sess.get("captcha")
@@ -565,7 +678,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._err("密码不正确")
 
         if path == "/api/role/menu":
-            if not self._require_auth(sess): return
+            conn = db.connect()
+            try:
+                if not mp_api.require_perm(self, conn, sess, "admin:role:auth"): return
+            finally:
+                conn.close()
             rid = str(body.get("role_id", ""))
             ids = [str(x) for x in (body.get("menu_ids") or [])]
             conn = db.connect()
@@ -611,7 +728,17 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/list":
             return self._ok(**module_list(body.get("module", ""), body))
         if path == "/api/save":
-            res = module_save(body.get("module", ""), body.get("row", {}))
+            mod = body.get("module", "")
+            row = body.get("row", {}) or {}
+            if mod == "admin":
+                conn = db.connect()
+                try:
+                    if not mp_api.require_perm(self, conn, sess, "admin:admin:edit"): return
+                    res = mp_api.admin_save_enhanced(conn, row)
+                finally:
+                    conn.close()
+            else:
+                res = module_save(mod, row)
             self._send(res)
             return
         if path == "/api/delete":

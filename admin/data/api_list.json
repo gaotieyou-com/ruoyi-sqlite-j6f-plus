@@ -1,0 +1,110 @@
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "base": "http://127.0.0.1:8891",
+    "total": 8,
+    "apis": [
+      {
+        "name": "接口列表 JSON",
+        "code": "mp/list",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/list",
+        "params": "",
+        "desc": "返回全部已启用的文字接口清单与链接",
+        "type": "system"
+      },
+      {
+        "name": "完整接口清单",
+        "code": "mp/manifest",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/manifest",
+        "params": "",
+        "desc": "一次性返回文字接口、图片、备案教程与静态 JSON 地址",
+        "type": "system"
+      },
+      {
+        "name": "图片素材列表",
+        "code": "mp/images",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/images",
+        "params": "group=default&page=1&limit=20",
+        "desc": "供小程序获取图片直链",
+        "type": "image"
+      },
+      {
+        "name": "小程序备案教程",
+        "code": "mp/guide",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/guide",
+        "params": "id=&category=",
+        "desc": "获取备案教程列表或详情",
+        "type": "guide"
+      },
+      {
+        "name": "示例文字接口",
+        "code": "demo_text",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=demo_text",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "演示如何配置文字数据并生成统一 JSON，可在后台直接修改或删除",
+        "type": "dataset",
+        "fields": [
+          "title",
+          "content",
+          "sort",
+          "status"
+        ],
+        "static_url": ""
+      },
+      {
+        "name": "测试公告",
+        "code": "test_notice",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=test_notice",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "集成测试",
+        "type": "dataset",
+        "fields": [
+          "标题",
+          "内容",
+          "状态"
+        ],
+        "static_url": ""
+      },
+      {
+        "name": "E2E表格导入",
+        "code": "e2e_xlsx_f55724",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=e2e_xlsx_f55724",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "文字接口数据查询",
+        "type": "dataset",
+        "fields": [
+          "标题",
+          "内容",
+          "排序"
+        ],
+        "static_url": "http://127.0.0.1:8891/data/e2e_xlsx_f55724.json"
+      },
+      {
+        "name": "E2E CSV导入",
+        "code": "e2e_csv_16333b",
+        "method": "GET",
+        "url": "http://127.0.0.1:8891/api.php?r=mp/get&code=e2e_csv_16333b",
+        "params": "page=1&limit=20&keyword=&where[字段]=值&like[字段]=值",
+        "desc": "文字接口数据查询",
+        "type": "dataset",
+        "fields": [
+          "标题",
+          "内容"
+        ],
+        "static_url": "http://127.0.0.1:8891/data/e2e_csv_16333b.json"
+      }
+    ]
+  },
+  "meta": {
+    "time": "2026-12-25 20:31:07",
+    "timestamp": 1798201867
+  }
+}

@@ -1,8 +1,14 @@
-# 禁止浏览器直接下载 SQLite 数据库文件
+# 禁止直接下载 SQLite 数据库及备份文件，但放行生成的静态 JSON（/data/XXX.json）
 <IfModule mod_authz_core.c>
     Require all denied
+    <FilesMatch "\.json$">
+        Require all granted
+    </FilesMatch>
 </IfModule>
 <IfModule !mod_authz_core.c>
     Order allow,deny
     Deny from all
+    <FilesMatch "\.json$">
+        Allow from all
+    </FilesMatch>
 </IfModule>

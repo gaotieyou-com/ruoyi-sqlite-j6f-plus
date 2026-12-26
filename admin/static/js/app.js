@@ -62,7 +62,7 @@
         $("#mainPage").classList.remove("hidden");
         $("#topUserName").textContent = user.realname || user.username;
         $("#lockName").textContent = user.realname || user.username;
-        $("#sideDept").textContent = "研发部门";
+        $("#sideDept").textContent = "小程序管理";
         renderMenu();
         openTab("首页", "/admin/home", "home");
         var p = location.hash.replace(/^#/, "") || location.pathname;
@@ -92,7 +92,10 @@
             webad: "/admin/webad/index", staticapi: "/admin/staticapi/index",
             website: "/admin/website/index",
             webcat: "/admin/webcat/index", webpos: "/admin/webpos/index",
-            wall: "/admin/wall/index"
+            wall: "/admin/wall/index",
+            mp_dataset: "/admin/mp_dataset/index", mp_apilist: "/admin/mp_apilist/index",
+            mp_static: "/admin/mp_static/index", mp_images: "/admin/mp_images/index",
+            mp_guide: "/admin/mp_guide/index"
         };
         return map[mod] || "";
     }
@@ -230,10 +233,16 @@
             });
         };
         $("#btnDoc").onclick = function () {
-            modal("使用说明", '<p style="line-height:1.8;margin:0">本系统为 ruoyi-sqlite 版若依风格 HTML + SQLite 本地演示后台。<br>' +
+            modal("使用说明", '<p style="line-height:1.9;margin:0">本系统为<b>小程序轻量化后台</b>（微信绿），上传 PHP 服务器即自动建库运行。<br>' +
                 '· 登录账号 <b>ceshi</b> / 密码 <b>123456</b>，验证码必填，点击图片可刷新<br>' +
-                '· 所有增删改操作实时写入 <code>data/ruoyi.db</code><br>' +
-                '· 左侧菜单、顶部页签、列表搜索、分页、树形结构、字典数据、角色授权均可交互</p>');
+                '· <b>文字接口配置</b>：新建简洁文字接口，支持 Excel / CSV / 粘贴表格批量导入<br>' +
+                '· <b>接口清单生成</b>：一键生成接口列表 JSON 与批量接口链接，统一 <code>{code,msg,data,meta}</code> 格式<br>' +
+                '· <b>静态 JSON 下载</b>：批量生成 <code>/data/XXX.json</code> 供非接口小程序直接读取<br>' +
+                '· <b>图片素材</b>：上传图片并返回可直接用于小程序 <code>&lt;image&gt;</code> 的直链<br>' +
+                '· <b>小程序备案教程</b>：内置完整备案流程与材料清单，支持后台编辑与小程序调用<br>' +
+                '· 权限管理 → 角色管理 → 菜单权限，可按角色控制后台菜单与操作权限<br>' +
+                '· 所有数据实时写入 <code>data/ruoyi.db</code>，无需 Python 与第三方依赖</p>',
+                '<button class="btn btn-primary" data-close="1">知道了</button>', 'modal-sm');
         };
         $("#btnLock").onclick = function () {
             $("#lockPassword").value = "";
