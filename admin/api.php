@@ -961,6 +961,7 @@ function nav_menus($db, $user) {
             array('id' => 'webcat', 'name' => '栏目菜单', 'url' => '/admin/webcat/index', 'perm' => 'admin:webcat:index'),
         )),
         array('id' => 'official', 'name' => '微信公众平台', 'icon' => 'fa fa-external-link', 'url' => 'https://mp.weixin.qq.com/', 'blank' => true),
+        array('id' => 'official_site', 'name' => '官网地址', 'icon' => 'fa fa-globe', 'url' => 'https://j6f.cn/', 'blank' => true),
     );
     $perms = user_perms($db, $user);
     $super = is_super_admin($db, $user);

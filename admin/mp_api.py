@@ -117,6 +117,7 @@ def nav_menus(conn, user):
             {"id": "webcat", "name": "栏目菜单", "url": "/admin/webcat/index", "perm": "admin:webcat:index"},
         ]},
         {"id": "official", "name": "微信公众平台", "icon": "fa fa-external-link", "url": "https://mp.weixin.qq.com/", "blank": True},
+        {"id": "official_site", "name": "官网地址", "icon": "fa fa-globe", "url": "https://j6f.cn/", "blank": True},
     ]
     perms = user_perms(conn, user)
     super_admin = is_super_admin(conn, user)
