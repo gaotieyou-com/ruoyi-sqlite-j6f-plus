@@ -802,11 +802,11 @@
             var html = '<div class="container-div">' +
                 '<div class="welcome-banner"><div><h2>欢迎使用小程序轻量化后台</h2>' +
                 '<p>静态 JSON · Excel 转 JSON · 图片直链 · 意见反馈/留言板 · 备案教程 · 角色权限管理，上传 PHP 服务器即自动运行。</p></div>' +
-                '<div class="qr"><img src="static/images/qrcode.png" alt=""><div class="hf-boxes">' +
+                '<div class="qr"><div class="hf-boxes">' +
                 '<div class="hf-box">自由配置接口、图片，<br>或JSON</div>' +
                 '<div class="hf-box">一键打包下载</div>' +
-                '<div class="hf-box">全部丢给AI，<br>轻松搞定！</div>' +
-                '</div></div></div>' +
+                '<div class="hf-box">全部丢给AI<br>轻松搞定！</div>' +
+                '</div><img src="static/images/qrcode.png" alt=""></div></div>' +
                 '<div class="dash-stats">' + cards.map(function (c) {
                     return '<div class="stat-card" data-go="' + c.go + '">' +
                         '<div class="stat-icon" style="background:' + c.color + '"><i class="fa ' + c.icon + '"></i></div>' +
