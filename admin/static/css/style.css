@@ -234,12 +234,13 @@ table.data-table input[type=checkbox] { cursor: pointer; accent-color: var(--wx)
 .simple-list li { padding: 8px 0; border-bottom: 1px dashed #eef3ef; font-size: 12px; display: flex; justify-content: space-between; gap: 10px; }
 .simple-list li:last-child { border-bottom: 0; }
 .simple-list .muted { color: var(--muted); font-size: 11px; white-space: nowrap; }
-.welcome-banner { background: linear-gradient(120deg, #07c160, #06ad56 55%, #058c45); color: #fff; padding: 18px 22px; border-radius: 6px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+.welcome-banner { background: linear-gradient(120deg, #07c160, #06ad56 55%, #058c45); color: #fff; padding: 18px 22px; border-radius: 6px; margin-bottom: 14px; display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 20px 48px; }
 .welcome-banner h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
 .welcome-banner p { margin: 0; opacity: .92; font-size: 12px; }
-.welcome-banner .qr { display: flex; align-items: center; gap: 10px; font-size: 12px; }
-.welcome-banner .qr img { width: 62px; height: 62px; background: #fff; border-radius: 4px; padding: 3px; }
-.welcome-banner .qr span { background: rgba(255,255,255,.94); color: var(--wx-deep); border-radius: 4px; padding: 6px 10px; }
+.welcome-banner .qr { display: flex; align-items: center; gap: 12px; font-size: 12px; margin-left: 8px; }
+.welcome-banner .qr img { width: 62px; height: 62px; background: #fff; border-radius: 4px; padding: 3px; flex: none; }
+.welcome-banner .hf-boxes { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; }
+.welcome-banner .hf-box { background: rgba(255,255,255,.94); color: var(--wx-deep); border-radius: 6px; padding: 10px 16px; font-size: 13px; font-weight: 600; line-height: 1.5; display: flex; align-items: center; justify-content: center; text-align: center; min-width: 116px; box-shadow: 0 2px 8px rgba(0,0,0,.06); box-sizing: border-box; }
 
 /* 网站设置页 */
 .site-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
