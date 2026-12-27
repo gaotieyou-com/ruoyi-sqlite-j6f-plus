@@ -139,6 +139,13 @@ code { background: var(--wx-soft); color: var(--wx-deep); padding: 1px 5px; bord
     height: 30px; padding: 4px 8px; border: 1px solid #d8e4dc; border-radius: 4px; font-size: 12px; color: var(--ink); outline: none; background: #fff;
 }
 .select-list input:focus, .select-list select:focus, .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--wx); box-shadow: 0 0 0 2px rgba(7,193,96,.12); }
+.form-control {
+    width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 10px;
+    border: 1px solid #d8e4dc; border-radius: 4px; font-size: 12px; line-height: 1.6;
+    color: var(--ink); background: #fff; outline: none; font-family: inherit;
+}
+.form-control:focus { border-color: var(--wx); box-shadow: 0 0 0 2px rgba(7,193,96,.12); }
+textarea.form-control { display: block; resize: vertical; }
 .select-list input[type=text] { width: 150px; }
 .select-list .date-sep { color: var(--muted); }
 .table-card { background: #fff; border: 1px solid var(--line); border-radius: 5px; }

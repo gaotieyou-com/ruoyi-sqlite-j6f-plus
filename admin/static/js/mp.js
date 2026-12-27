@@ -757,7 +757,7 @@
             '</div>' +
             '<div class="mp-tip" style="margin-bottom:8px">下载接入包或复制下方专用提示词，交给 <b>WorkBuddy、豆包工作、千问办公</b> 等 AI 工具，即可自动把上面的接口融入你的小程序项目。</div>' +
             '<div id="dlAiTabs" class="mp-actions" style="margin-bottom:8px;gap:6px"></div>' +
-            '<textarea id="dlAiText" class="form-control" rows="9" style="font-family:monospace;font-size:12px" readonly>加载提示词中…</textarea>' +
+            '<textarea id="dlAiText" class="form-control" rows="8" style="width:100%;box-sizing:border-box;min-height:180px;font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.6;padding:10px 12px" readonly>加载提示词中…</textarea>' +
             '<div style="margin-top:8px;display:flex;gap:8px">' +
             '<button class="btn btn-primary btn-sm" id="dlAiCopy"><i class="fa fa-copy"></i> 复制当前提示词</button>' +
             '<a class="btn btn-default btn-sm" id="dlAiDl" href="' + esc(window.RY_API("mp/doc/download", "type=prompt&tool=workbuddy")) + '">下载当前提示词 (.md)</a>' +
