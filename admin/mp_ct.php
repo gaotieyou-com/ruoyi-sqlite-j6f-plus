@@ -210,8 +210,8 @@ function j6f_ct_store_autorecover($db) {
                     } else {
                         $code = j6f_ct_make_code($db, $code !== '' ? $code : $name, $name, $tid);
                     }
-                    $db->run('INSERT INTO mp_ct_table (id,name,code,source_file,status,remark,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
-                        array($tid, $name, $code, (string)(isset($st['source_file']) ? $st['source_file'] : ''), (string)(isset($st['status']) ? $st['status'] : '1'), (string)(isset($st['remark']) ? $st['remark'] : ''), (string)(isset($st['create_time']) ? $st['create_time'] : ''), (string)(isset($st['update_time']) ? $st['update_time'] : '')));
+                    $db->run('INSERT INTO mp_ct_table (id,name,code,source_file,status,remark,owner,create_time,update_time) VALUES (?,?,?,?,?,?,?,?,?)',
+                        array($tid, $name, $code, (string)(isset($st['source_file']) ? $st['source_file'] : ''), (string)(isset($st['status']) ? $st['status'] : '1'), (string)(isset($st['remark']) ? $st['remark'] : ''), (isset($st['owner']) && (string)$st['owner'] !== '') ? (string)$st['owner'] : 'admin', (string)(isset($st['create_time']) ? $st['create_time'] : ''), (string)(isset($st['update_time']) ? $st['update_time'] : '')));
                     $restoredTables++;
                 }
                 $existIds = array();
@@ -274,7 +274,12 @@ function j6f_ct_ensure_schema($db) {
     $db->exec_sql('CREATE INDEX IF NOT EXISTS idx_mp_ct_row_table ON mp_ct_row(table_id, id)');
     $db->exec_sql('CREATE INDEX IF NOT EXISTS idx_mp_ct_row_cat ON mp_ct_row(table_id, category)');
     j6f_ct_store_register_hooks();
+    $cols = $db->all('PRAGMA table_info(mp_ct_table)');
+    $hasOwner = false;
+    foreach ($cols as $c) { if (isset($c['name']) && $c['name'] === 'owner') $hasOwner = true; }
+    if (!$hasOwner) $db->exec_sql('ALTER TABLE mp_ct_table ADD COLUMN owner TEXT NOT NULL DEFAULT ""');
     j6f_ct_store_autorecover($db);
+    $db->run("UPDATE mp_ct_table SET owner='admin' WHERE owner IS NULL OR owner=''");
     $done = true;
 }
 
@@ -594,15 +599,17 @@ function j6f_ct_build_extra_image_index($body) {
 /* ---------------- 后台 GET 接口 ---------------- */
 
 function j6f_ct_handle_admin_get($r, $db) {
-    $ctGets = array('mp/admin/ct/tables', 'mp/admin/ct/rows', 'mp/ct/template', 'mp/ct/export', 'mp/download/bundle');
+    $ctGets = array('mp/admin/ct/tables', 'mp/ct/tables', 'mp/admin/ct/rows', 'mp/ct/rows', 'mp/ct/template', 'mp/ct/export', 'mp/download/bundle');
     if (!in_array($r, $ctGets, true)) return false;
     j6f_ct_ensure_schema($db);
     if ($r === 'mp/download/bundle') {
         require_perm($db, 'mp:download:index');
+        if (function_exists('j6f_sg_guard_download_or_err')) { j6f_sg_guard_download_or_err($db); } else { err('开源页脚品牌保护模块未加载，请恢复 admin/support_guard.php 后使用一键打包下载（或联系作者获取去署名授权）', 403); }
         j6f_ct_bundle_download($db);
         exit;
     }
     require_perm($db, 'mp:apilist:index');
+    $curOwner = j6f_current_owner();
 
     if ($r === 'mp/ct/template') {
         j6f_ct_send_template();
@@ -611,8 +618,8 @@ function j6f_ct_handle_admin_get($r, $db) {
     if ($r === 'mp/ct/export') {
         $tid = intval(j6f_q('table_id', '0'));
         if ($tid <= 0) err('缺少 table_id');
-        $t = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($tid));
-        if (!$t) err('数据表不存在');
+        $t = $db->one('SELECT * FROM mp_ct_table WHERE id=? AND owner=?', array($tid, $curOwner));
+        if (!$t) err('数据表不存在或不属于当前账号', 404);
         $rows = $db->all('SELECT * FROM mp_ct_row WHERE table_id=? ORDER BY id ASC', array($tid));
         $out = array();
         foreach ($rows as $row) $out[] = j6f_ct_row_public($row);
@@ -620,16 +627,16 @@ function j6f_ct_handle_admin_get($r, $db) {
         j6f_ct_send_binary($csv, 'text/csv; charset=UTF-8', $t['code'] . '.csv');
         exit;
     }
-    if ($r === 'mp/admin/ct/tables') {
-        $rows = $db->all('SELECT t.*, (SELECT COUNT(*) FROM mp_ct_row r WHERE r.table_id=t.id) AS row_count FROM mp_ct_table t ORDER BY t.id DESC');
+    if ($r === 'mp/admin/ct/tables' || $r === 'mp/ct/tables') {
+        $rows = $db->all('SELECT t.*, (SELECT COUNT(*) FROM mp_ct_row r WHERE r.table_id=t.id) AS row_count FROM mp_ct_table t WHERE t.owner=? ORDER BY t.id DESC', array($curOwner));
         $out = array();
         foreach ($rows as $row) $out[] = j6f_ct_table_public($row);
         ok(array('rows' => $out, 'fields' => array_values(j6f_ct_field_labels()), 'field_labels' => j6f_ct_field_labels(), 'base_url' => j6f_public_base()));
     }
     /* mp/admin/ct/rows */
     $tid = intval(j6f_q('table_id', '0'));
-    $t = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($tid));
-    if (!$t) err('数据表不存在或已删除');
+    $t = $db->one('SELECT * FROM mp_ct_table WHERE id=? AND owner=?', array($tid, $curOwner));
+    if (!$t) err('数据表不存在、已删除或不属于当前账号', 404);
     $page = max(1, intval(j6f_q('page', '1')));
     $limit = max(1, min(200, intval(j6f_q('limit', '10'))));
     $kw = j6f_q('keyword');
@@ -688,12 +695,12 @@ function j6f_ct_handle_admin_post($r, $body, $db) {
         $status = isset($body['status']) && (string)$body['status'] === '0' ? '0' : '1';
         $code = j6f_ct_make_code($db, isset($body['code']) ? $body['code'] : '', $name, $id);
         if ($id > 0) {
-            $t = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($id));
-            if (!$t) err('数据表不存在');
-            $db->run('UPDATE mp_ct_table SET name=?, code=?, status=?, remark=?, update_time=? WHERE id=?', array($name, $code, $status, $remark, $now, $id));
+            $t = $db->one('SELECT * FROM mp_ct_table WHERE id=? AND owner=?', array($id, $owner));
+            if (!$t) err('数据表不存在或不属于当前账号', 404);
+            $db->run('UPDATE mp_ct_table SET name=?, code=?, status=?, remark=?, update_time=? WHERE id=? AND owner=?', array($name, $code, $status, $remark, $now, $id, $owner));
         } else {
-            $db->run('INSERT INTO mp_ct_table (name,code,source_file,status,remark,create_time,update_time) VALUES (?,?,?,?,?,?,?)',
-                array($name, $code, '', $status, $remark, $now, $now));
+            $db->run('INSERT INTO mp_ct_table (name,code,source_file,status,remark,owner,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
+                array($name, $code, '', $status, $remark, $owner, $now, $now));
             $id = intval($db->last_id());
         }
         $t = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($id));
@@ -706,8 +713,10 @@ function j6f_ct_handle_admin_post($r, $body, $db) {
         $ids = j6f_fb_ids_list($body);
         if (!$ids) err('请选择要删除的数据表');
         $in = implode(',', array_map('intval', $ids));
+        $ownRows = $db->all('SELECT id FROM mp_ct_table WHERE id IN (' . $in . ') AND owner=?', array($owner));
+        if (count($ownRows) !== count($ids)) err('包含不属于当前账号的数据表，操作已取消', 403);
         $db->run('DELETE FROM mp_ct_row WHERE table_id IN (' . $in . ')');
-        $db->run('DELETE FROM mp_ct_table WHERE id IN (' . $in . ')');
+        $db->run('DELETE FROM mp_ct_table WHERE id IN (' . $in . ') AND owner=?', array($owner));
         j6f_ct_mark_deleted_tables($ids);
         ok(array('msg' => '已删除 ' . count($ids) . ' 张数据表及其全部数据行'));
     }
@@ -715,8 +724,8 @@ function j6f_ct_handle_admin_post($r, $body, $db) {
     if ($r === 'mp/ct/row/save') {
         j6f_assert_plan_write($db, $u, 'active');
         $tid = intval(isset($body['table_id']) ? $body['table_id'] : 0);
-        $t = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($tid));
-        if (!$t) err('请先选择所属数据表');
+        $t = $db->one('SELECT * FROM mp_ct_table WHERE id=? AND owner=?', array($tid, $owner));
+        if (!$t) err('请先选择所属数据表（或目标数据表不属于当前账号）', 403);
         $id = intval(isset($body['id']) ? $body['id'] : 0);
         $rdata = j6f_ct_normalize_row($body);
         if ($id > 0) {
@@ -734,8 +743,8 @@ function j6f_ct_handle_admin_post($r, $body, $db) {
     if ($r === 'mp/ct/row/batch_add') {
         j6f_assert_plan_write($db, $u, 'active');
         $tid = intval(isset($body['table_id']) ? $body['table_id'] : 0);
-        $t = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($tid));
-        if (!$t) err('请先选择目标数据表');
+        $t = $db->one('SELECT * FROM mp_ct_table WHERE id=? AND owner=?', array($tid, $owner));
+        if (!$t) err('请先选择目标数据表（或目标数据表不属于当前账号）', 403);
         $rowsIn = isset($body['rows']) && is_array($body['rows']) ? $body['rows'] : array();
         if (!$rowsIn) err('没有可添加的数据行');
         if (count($rowsIn) > 2000) err('单次批量添加最多 2000 行，请分批操作');
@@ -764,18 +773,23 @@ function j6f_ct_handle_admin_post($r, $body, $db) {
         if (!$ids) err('请选择要删除的数据行');
         $tid = intval(isset($body['table_id']) ? $body['table_id'] : 0);
         $in = implode(',', array_map('intval', $ids));
-        $affected = array();
-        foreach ($db->all('SELECT DISTINCT table_id FROM mp_ct_row WHERE id IN (' . $in . ')') as $ar) {
-            if (intval($ar['table_id']) > 0) $affected[intval($ar['table_id'])] = true;
+        $ownTids = array();
+        foreach ($db->all('SELECT id FROM mp_ct_table WHERE owner=?', array($owner)) as $ot) $ownTids[intval($ot['id'])] = true;
+        if ($tid > 0 && !isset($ownTids[$tid])) err('目标数据表不属于当前账号', 403);
+        $delIds = array(); $affected = array();
+        foreach ($db->all('SELECT id, table_id FROM mp_ct_row WHERE id IN (' . $in . ')') as $r0) {
+            $rtid = intval($r0['table_id']);
+            if (!isset($ownTids[$rtid])) continue;
+            if ($tid > 0 && $rtid !== $tid) continue;
+            $delIds[] = intval($r0['id']);
+            $affected[$rtid] = true;
         }
-        if ($tid > 0) {
-            $db->run('DELETE FROM mp_ct_row WHERE table_id=? AND id IN (' . $in . ')', array($tid));
-            $affected[$tid] = true;
-        } else {
-            $db->run('DELETE FROM mp_ct_row WHERE id IN (' . $in . ')');
+        if ($delIds) {
+            $din = implode(',', array_map('intval', $delIds));
+            $db->run('DELETE FROM mp_ct_row WHERE id IN (' . $din . ')');
         }
         foreach (array_keys($affected) as $atid) j6f_ct_mark_dirty($atid);
-        ok(array('msg' => '已删除选中的 ' . count($ids) . ' 条数据（如含无效编号将自动忽略）'));
+        ok(array('msg' => '已删除当前账号名下选中的 ' . count($delIds) . ' 条数据'));
     }
 
     /* mp/ct/import：上传 Excel + 可选附带图片/ZIP 批量导入图片 */
@@ -890,12 +904,12 @@ function j6f_ct_handle_admin_post($r, $body, $db) {
             $tname = mb_substr($tname, 0, 60, 'UTF-8');
             $code = j6f_ct_make_code($db, isset($body['code']) ? $body['code'] : '', $tname, 0);
             $remark = trim((string)(isset($body['remark']) ? $body['remark'] : ''));
-            $db->run('INSERT INTO mp_ct_table (name,code,source_file,status,remark,create_time,update_time) VALUES (?,?,?,?,?,?,?)',
-                array($tname, $code, $filename, '1', $remark, $now, $now));
+            $db->run('INSERT INTO mp_ct_table (name,code,source_file,status,remark,owner,create_time,update_time) VALUES (?,?,?,?,?,?,?,?)',
+                array($tname, $code, $filename, '1', $remark, $owner, $now, $now));
             $tableId = intval($db->last_id());
         } else {
-            $tableRow = $db->one('SELECT * FROM mp_ct_table WHERE id=?', array($targetTableId));
-            if (!$tableRow) throw new Exception('目标数据表不存在');
+            $tableRow = $db->one('SELECT * FROM mp_ct_table WHERE id=? AND owner=?', array($targetTableId, $owner));
+            if (!$tableRow) throw new Exception('目标数据表不存在或不属于当前账号');
             $tableId = $targetTableId;
             if ($mode === 'overwrite') {
                 $db->run('DELETE FROM mp_ct_row WHERE table_id=?', array($tableId));
@@ -1081,8 +1095,10 @@ function j6f_ct_array_to_csv($rows) {
 
 /* ---------------- 「一键下载」按分类打包 ---------------- */
 
-function j6f_ct_bundle_build($db, $cat) {
+function j6f_ct_bundle_build($db, $cat, $owner = '') {
     j6f_ct_ensure_schema($db);
+    j6f_ensure_static_owner_table($db);
+    if ($owner === '') $owner = j6f_current_owner();
     $base = j6f_public_base();
     $all = ($cat === 'all');
     $files = array();
@@ -1090,7 +1106,7 @@ function j6f_ct_bundle_build($db, $cat) {
 
     if ($all || $cat === 'tables') {
         $dir = $all ? '01_接口清单生成/' : '';
-        $ts = $db->all('SELECT t.*, (SELECT COUNT(*) FROM mp_ct_row r WHERE r.table_id=t.id) AS row_count FROM mp_ct_table t ORDER BY t.id ASC');
+        $ts = $db->all('SELECT t.*, (SELECT COUNT(*) FROM mp_ct_row r WHERE r.table_id=t.id) AS row_count FROM mp_ct_table t WHERE t.owner=? ORDER BY t.id ASC', array($owner));
         $manifest = array();
         $md = "# 接口清单（自定义数据表接口）\n\n固定根域名：`{$base}`\n\n统一请求格式：`GET http://127.0.0.1/api/{接口编码}`，返回 `{\"code\":0,\"msg\":\"ok\",\"data\":{\"total\":总数,\"page\":页码,\"limit\":每页条数,\"rows\":[...]},\"meta\":{...}}`。\n\n每行数据字段为中文键：`项目`、`分类`、`内容`、`备注1`、`备注2`、`备注3`、`图片`、`时间`。\n\n支持的查询参数：`page`（默认1）、`limit`（默认20，最大200）、`category`（按分类模糊筛选）、`item` 或 `project`（按项目模糊筛选）、`keyword`（关键词模糊搜索）。\n\n---\n\n## 接口列表\n\n";
         foreach ($ts as $t) {
@@ -1115,27 +1131,23 @@ function j6f_ct_bundle_build($db, $cat) {
     if ($all || $cat === 'static') {
         $dir = $all ? '02_静态JSON/' : '';
         $smd = "# 静态 JSON 地址清单\n\n固定根域名：`{$base}`\n\n访问地址：`GET {$base}/data/{文件名}`（不带扩展名也可访问 `{$base}/data/{表名}` 路由别名，推荐直接写完整文件名 `xxx.json`）。\n\n注意：静态 JSON **原样返回文件内容**（可能是数组或对象，外层没有 `code` 字段），小程序端用 `api.getJson('{名称}.json')` 或 `wx.request` 取 `res.data`。\n\n";
-        $jfiles = glob(DATA_DIR . '/*.json');
-        if ($jfiles) {
-            sort($jfiles);
-            foreach ($jfiles as $jf) {
-                if (!is_file($jf)) continue;
-                $bn = basename($jf);
-                if ($bn === 'api_manifest.json') continue;
-                $content = file_get_contents($jf);
-                if ($content === false) continue;
-                $files[$dir . $bn] = $content;
-                $summary['static']++;
-                $smd .= "- `{$bn}`：{$base}/data/{$bn}（" . strlen($content) . " 字节）\n";
-            }
+        $ownStatic = j6f_list_static_files($db, $owner);
+        foreach ($ownStatic as $sf) {
+            $jf = DATA_DIR . '/' . $sf['key'] . '.json';
+            $bn = $sf['name'];
+            if (!is_file($jf)) continue;
+            $content = file_get_contents($jf);
+            if ($content === false) continue;
+            $files[$dir . $bn] = $content;
+            $summary['static']++;
+            $smd .= "- `{$bn}`：{$base}/data/{$bn}（" . strlen($content) . " 字节）\n";
         }
         $files[$dir . '静态JSON地址清单.md'] = $smd;
     }
 
     if ($all || $cat === 'images') {
         $dir = $all ? '03_图片素材/' : '';
-        if (function_exists('j6f_sync_orphan_images')) { try { j6f_sync_orphan_images($db); } catch (Exception $e) {} }
-        $irows = $db->all('SELECT * FROM mp_image ORDER BY id ASC');
+        $irows = $db->all('SELECT * FROM mp_image WHERE owner=? ORDER BY id ASC', array($owner));
         $imgList = array();
         $csvRows = array();
         foreach ($irows as $ir) {
@@ -1162,7 +1174,7 @@ function j6f_ct_bundle_build($db, $cat) {
         $dir = $all ? '04_意见反馈/' : '';
         if (function_exists('j6f_ensure_feedback_tables')) j6f_ensure_feedback_tables($db);
         $cfg = j6f_feedback_config($db);
-        $frows = $db->all('SELECT id, nickname, category, content, images, contact, reply, status, create_time FROM mp_feedback ORDER BY id DESC');
+        $frows = $db->all('SELECT id, nickname, category, content, images, contact, reply, status, create_time FROM mp_feedback WHERE owner=? ORDER BY id DESC', array($owner));
         $cfgOut = array(
             'title' => $cfg['title'], 'slug' => $cfg['slug'], 'status' => $cfg['status'],
             'need_audit' => $cfg['need_audit'], 'show_public' => $cfg['show_public'],
@@ -1180,19 +1192,17 @@ function j6f_ct_bundle_build($db, $cat) {
         $files[$dir . '意见反馈接口说明.md'] = "# 意见反馈 / 留言板 接口说明\n\n栏目名称：{$cfg['title']}\n\n1. **提交反馈（公开）**：`POST {$base}/api/feedback`\n   - 参数（JSON 或表单）：`content`（反馈内容，必填）、`nickname`（昵称）、`contact`（联系方式）、`category`（分类）、`images`（图片 URL 数组或逗号分隔字符串）\n   - 返回：`{\"code\":0,\"msg\":\"提交成功...\",\"data\":{\"id\":1,\"status\":\"1\"}}`\n2. **查询反馈列表（公开）**：`GET {$base}/api/feedback`（自定义别名：`GET {$base}/api/{$cfg['slug']}`）\n   - 参数：`page`、`limit`；返回 `data.rows`。\n3. **api.js 调用**：`api.submitFeedback({ content, nickname, contact })`、`api.getFeedback({ page: 1, limit: 20 })`。\n\n> 本压缩包内的《意见反馈记录.json/csv》为后台管理员导出备份，含联系方式等字段，请勿放到小程序公开目录。\n";
     }
 
-    if ($all || $cat === 'tables') {
-        $prefix = $all ? '' : '';
-        if (is_file(BASE_DIR . '/api.js')) {
-            $files[$prefix . 'api.js'] = file_get_contents(BASE_DIR . '/api.js');
-        } elseif (is_file(dirname(BASE_DIR) . '/api.js')) {
-            $files[$prefix . 'api.js'] = file_get_contents(dirname(BASE_DIR) . '/api.js');
-        }
-        if (function_exists('j6f_api_doc_markdown')) {
-            $files[$prefix . '接口文档.md'] = j6f_api_doc_markdown($db);
-        }
-        if (function_exists('j6f_prompt_all_md')) {
-            $files[$prefix . 'AI接入提示词.md'] = j6f_prompt_all_md($db);
-        }
+    /* 接入代码、接口文档与 AI 提示词：所有分类包都附带，且严格按当前账号生成 */
+    if (is_file(BASE_DIR . '/api.js')) {
+        $files['api.js'] = file_get_contents(BASE_DIR . '/api.js');
+    } elseif (is_file(dirname(BASE_DIR) . '/api.js')) {
+        $files['api.js'] = file_get_contents(dirname(BASE_DIR) . '/api.js');
+    }
+    if (function_exists('j6f_api_doc_markdown')) {
+        $files['接口文档.md'] = j6f_api_doc_markdown($db, $owner);
+    }
+    if (function_exists('j6f_prompt_all_md')) {
+        $files['AI接入提示词.md'] = j6f_prompt_all_md($db, $owner);
     }
     if ($all) {
         $readme = "# 127.0.0.1 小程序数据接口一键下载包\n\nBASE_URL = `http://127.0.0.1`\n\n本压缩包按后台「小程序数据」下的 4 个功能分类分别整理为子目录：\n\n- `01_接口清单生成/`：自定义数据表接口清单、每张表的 JSON 与 Excel 可直接打开的 CSV、api.js 与接口文档。\n- `02_静态JSON/`：后台「静态 JSON」栏目上传/转换生成的全部静态 JSON 文件与地址清单。\n- `03_图片素材/`：已落库图片原文件（`uploads/`）及 `图片清单.json/csv` 和公网直链。\n- `04_意见反馈/`：意见反馈配置、反馈记录备份（JSON/CSV）及公开提交/查询接口说明。\n\n## 接入速记\n1. 前端 `BASE_URL` 统一只填 `http://127.0.0.1`。\n2. 自定义数据表接口：`http://127.0.0.1/api/{接口编码}`（参数 `page/limit/category/item/keyword`，返回 `data.rows`）。\n3. 图片：`http://127.0.0.1/uploads/xxx.jpg`；静态 JSON：`http://127.0.0.1/data/{表名}.json`（原样返回）。\n";
@@ -1214,7 +1224,7 @@ function j6f_ct_csv_line($vals) {
 function j6f_ct_bundle_download($db) {
     $cat = j6f_q('cat', 'all');
     if (!in_array($cat, array('all', 'tables', 'static', 'images', 'feedback'), true)) err('未知下载分类');
-    list($files, $summary) = j6f_ct_bundle_build($db, $cat);
+    list($files, $summary) = j6f_ct_bundle_build($db, $cat, j6f_current_owner());
     if (!count($files)) err('该分类暂无可下载内容');
     $zip = j6f_zip_store($files);
     $names = array(

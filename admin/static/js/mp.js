@@ -1327,7 +1327,7 @@
                 });
                 $("#btnSjCopyPrompt", root).onclick = function () { copy($("#sjPromptText", root).value); };
                 $("#btnSjDlPrompt", root).onclick = function () {
-                    window.location.href = window.RY_API("mp/doc/download", "type=prompt&tool=" + encodeURIComponent(staticToolState.tool));
+                    window.RY_SG_GUARD_CHECK(window.RY_API("mp/doc/download", "type=prompt&tool=" + encodeURIComponent(staticToolState.tool)));
                 };
             }
             renderInner();
@@ -1812,6 +1812,18 @@
             if (!res.success) { toast(res.msg || "加载失败", "error"); return; }
             fbState.total = res.total || 0;
             fillFeedbackForm(res.cfg || fbState.cfg || {});
+            if (res.is_super === false) {
+                ["btnFbPreset1", "btnFbPreset2", "btnFbSaveCfg"].forEach(function (id) {
+                    var b = $("#" + id);
+                    if (b) { b.style.display = "none"; }
+                });
+                ["fbCfgTitle", "fbCfgSlug", "fbCfgNotice", "fbCfgAudit", "fbCfgShow", "fbCfgGuest", "fbCfgImg", "fbCfgStatus"].forEach(function (id) {
+                    var el = $("#" + id);
+                    if (el) el.disabled = true;
+                });
+                var tip = $("#fbCfgMsg");
+                if (tip) { tip.style.color = "#888"; tip.textContent = "栏目名称与全局设置为全站配置，仅超级管理员可修改；您仅可管理自己名下的反馈内容。"; }
+            }
             $("#fbPlanBanner").innerHTML = planBannerHtml(res.my_plan);
             var st = res.stats || {};
             $("#fbCntAll").textContent = st.all || 0;
@@ -1949,4 +1961,29 @@
         var path = (location.hash.replace(/^#/, "") || location.pathname).replace(/\/+$/, "");
         if (path.indexOf("/admin/mp_") === 0) window.MP.render(path);
     }
+    /* 开源页脚品牌链接下载软校验：点击「一键打包 / 接口包下载」前先查询后端保护状态，异常时给出明确提示而不下载 */
+    (function () {
+        function isDlUrl(h) {
+            return typeof h === "string" && (h.indexOf("r=mp/download/bundle") >= 0 || h.indexOf("r=mp/doc/download") >= 0);
+        }
+        function guardGo(url) {
+            fetch(window.RY_API("mp/download/guard/status"), { credentials: "same-origin" })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (res && res.ok === true) { window.location.href = url; }
+                    else { window.alert((res && res.msg) || "请保留页脚「技术支持」链接后使用下载功能"); }
+                })
+                .catch(function () { window.location.href = url; });
+        }
+        window.RY_SG_GUARD_CHECK = guardGo;
+        document.addEventListener("click", function (e) {
+            var n = e.target;
+            var a = n && n.closest ? n.closest("a[href]") : null;
+            if (!a || !isDlUrl(a.getAttribute("href"))) return;
+            e.preventDefault();
+            e.stopPropagation();
+            guardGo(a.getAttribute("href"));
+        }, true);
+    })();
+
 })();

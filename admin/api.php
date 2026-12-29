@@ -590,6 +590,7 @@ function user_role_ids($db, $user) {
 
 function is_super_admin($db, $user) {
     if (isset($user['username']) && $user['username'] === 'admin') return true;
+    if (isset($user['username']) && in_array($user['username'], array('cheshi', 'ceshi'), true)) return false;
     foreach (user_role_ids($db, $user) as $rid) {
         $r = $db->one('SELECT rolekey FROM sys_role WHERE id = ?', array($rid));
         if ($r && ($r['rolekey'] === 'administrator' || $r['rolekey'] === 'admin')) return true;
@@ -598,19 +599,15 @@ function is_super_admin($db, $user) {
 }
 
 function user_perms($db, $user) {
-    $out = array();
     if (is_super_admin($db, $user)) {
+        $out = array('*');
         foreach ($db->all('SELECT perms FROM sys_menu WHERE perms <> ""') as $r) {
             $out[] = (string)$r['perms'];
         }
-        return array_unique($out);
+        return array_values(array_unique($out));
     }
-    foreach (user_role_ids($db, $user) as $rid) {
-        foreach ($db->all('SELECT m.perms FROM sys_role_menu rm JOIN sys_menu m ON m.id = rm.menu_id WHERE rm.role_id = ? AND m.perms <> ""', array($rid)) as $r) {
-            $out[] = (string)$r['perms'];
-        }
-    }
-    return array_unique($out);
+    /* 非超级管理员统一按普通用户白名单授权，避免历史角色授权残留导致越权 */
+    return j6f_ordinary_perms();
 }
 
 function require_perm($db, $perm) {
@@ -1236,6 +1233,7 @@ function portal_overview($db) {
         'notices'   => $notices,
         'dict'      => $dict,
         'stats'     => $stats,
+        'support_tag' => function_exists('j6f_sg_public_payload') ? j6f_sg_public_payload() : null,
     );
 }
 
@@ -1303,6 +1301,8 @@ function portal_article($db, $kind, $id) {
     return $out;
 }
 
+$j6fSgFile = __DIR__ . '/support_guard.php';
+if (is_file($j6fSgFile)) { include_once $j6fSgFile; }
 require_once __DIR__ . '/mp_extra.php';
 
 /* ---------------- 路由分发 ---------------- */
@@ -1325,7 +1325,7 @@ try {
             exit;
         }
         if ($r === 'session') {
-            out_json(array('logged' => !empty($_SESSION['user']), 'user' => isset($_SESSION['user']) ? $_SESSION['user'] : null, 'default_account' => 'ceshi'));
+            out_json(array('logged' => !empty($_SESSION['user']), 'user' => isset($_SESSION['user']) ? $_SESSION['user'] : null, 'default_account' => 'cheshi'));
         }
         if ($r === 'logout') {
             $_SESSION['user'] = null;
@@ -1361,7 +1361,7 @@ try {
         }
         /* 小程序公开只读接口：统一 {code,msg,data,meta} 格式，无需登录
            导出/下载/模板属于需登录的后台路由，不能落入此分支 */
-        $mp_admin_get = array('mp/static/download', 'mp/doc/download', 'mp/ct/template', 'mp/ct/export', 'mp/download/bundle');
+        $mp_admin_get = array('mp/download/guard/status', 'mp/static/download', 'mp/doc/download', 'mp/ct/template', 'mp/ct/export', 'mp/download/bundle');
         if (strpos($r, 'mp/') === 0 && strpos($r, 'mp/admin/') !== 0 && !in_array($r, $mp_admin_get, true)) {
             $db = new RDB();
             if ($r === 'mp/video') j6f_handle_clean_public('open/video', $db);
@@ -1413,6 +1413,11 @@ try {
         }
         require_auth();
         $db = new RDB();
+        if ($r === 'mp/download/guard/status') {
+            $st = function_exists('j6f_sg_check') ? j6f_sg_check() : array('ok' => false, 'code' => 'module_missing', 'msg' => '页脚品牌保护模块未加载，请恢复 admin/support_guard.php 后使用下载功能');
+            ok(array('ok' => (bool)$st['ok'], 'state_code' => $st['code'], 'msg' => $st['msg']));
+            exit;
+        }
         j6f_handle_admin_get($r, $db);
         if ($r === 'menu') {
             $u = $_SESSION['user'];
@@ -1420,12 +1425,18 @@ try {
                      'menus' => nav_menus($db, $u), 'perms' => user_perms($db, $u),
                      'super_admin' => is_super_admin($db, $u)));
         }
+        if (!is_super_admin($db, $_SESSION['user'])) {
+            if (in_array($r, array('options', 'role/menu', 'tree', 'export', 'cache/clear', 'mp/admin/apilog'), true)
+                || strpos($r, 'role/') === 0 || strpos($r, 'perm/') === 0) {
+                err('当前账号无权限访问该后台管理接口', 403);
+            }
+        }
         /* 小程序管理后台只读接口 */
         if ($r === 'mp/admin/images') {
             require_perm($db, 'mp:images:index');
             j6f_sync_orphan_images($db);
             $rows = array();
-            foreach ($db->all('SELECT * FROM mp_image ORDER BY id DESC') as $r0) {
+            foreach ($db->all('SELECT * FROM mp_image WHERE owner=? ORDER BY id DESC', array(j6f_current_owner())) as $r0) {
                 $item = $r0;
                 $item['preview_url'] = j6f_image_preview_url($r0);
                 $item['url'] = j6f_image_public_url($r0);
@@ -1447,6 +1458,7 @@ try {
             require_perm($db, 'mp:static:index');
             $name = isset($_GET['name']) ? $_GET['name'] : '';
             if (!preg_match('/^[a-z0-9_-]+\.json$/i', $name)) err('文件名不合法');
+            j6f_assert_static_owner($db, j6f_static_key($name));
             $f = DATA_DIR . '/' . $name;
             if (!file_exists($f)) err('文件不存在，请先生成');
             header('Content-Type: application/json; charset=utf-8');
@@ -1456,12 +1468,20 @@ try {
         }
         if ($r === 'dashboard') {
             $stats = array();
+            $isSuper = is_super_admin($db, $_SESSION['user']);
             foreach ($GLOBALS['TABLES'] as $k => $t) {
-                $row = $db->one('SELECT COUNT(*) AS c FROM ' . qname($t));
+                if (!$isSuper && $k === 'mp_image') {
+                    $row = $db->one('SELECT COUNT(*) AS c FROM mp_image WHERE owner=?', array(j6f_current_owner()));
+                } else {
+                    $row = $db->one('SELECT COUNT(*) AS c FROM ' . qname($t));
+                }
                 $stats[$k] = $row ? intval($row['c']) : 0;
             }
+            $logs = $isSuper
+                ? $db->all('SELECT * FROM sys_loginlog ORDER BY id DESC LIMIT 8')
+                : $db->all('SELECT * FROM sys_loginlog WHERE login_name=? ORDER BY id DESC LIMIT 8', array(j6f_current_owner()));
             ok(array('stats' => $stats,
-                     'logs' => $db->all('SELECT * FROM sys_loginlog ORDER BY id DESC LIMIT 8'),
+                     'logs' => $logs,
                      'notices' => $db->all('SELECT * FROM sys_notice ORDER BY id DESC LIMIT 5'),
                      'linkmeng' => load_linkmeng_markdown()));
         }
@@ -1612,12 +1632,13 @@ try {
             require_perm($db, 'mp:images:index');
             j6f_assert_plan_write($db, $_SESSION['user'], 'delete');
             $ids = isset($body['ids']) ? (array)$body['ids'] : array();
+            $curOwner = j6f_current_owner();
             $n = 0;
             foreach ($ids as $id) {
                 if (!ctype_digit((string)$id)) continue;
-                $row = $db->one('SELECT * FROM mp_image WHERE id=?', array(intval($id)));
+                $row = $db->one('SELECT * FROM mp_image WHERE id=? AND owner=?', array(intval($id), $curOwner));
                 if (!$row) continue;
-                $db->run('DELETE FROM mp_image WHERE id=?', array(intval($id)));
+                $db->run('DELETE FROM mp_image WHERE id=? AND owner=?', array(intval($id), $curOwner));
                 $fp = BASE_DIR . '/' . ltrim((string)$row['path'], '/');
                 if (file_exists($fp) && strpos(realpath($fp), realpath(UPLOAD_DIR)) === 0) @unlink($fp);
                 $n++;
@@ -1660,6 +1681,12 @@ try {
             ok('调用日志已清空');
         }
         err('小程序管理接口不存在：' . $r, 404);
+    }
+    if (!is_super_admin($db, $_SESSION['user'])) {
+        if (in_array($r, array('list', 'save', 'delete', 'tree', 'export', 'options', 'role/menu', 'cache/clear', 'loginlog/clear'), true)
+            || strpos($r, 'role/') === 0 || strpos($r, 'perm/') === 0) {
+            err('当前账号无权限访问该后台管理接口', 403);
+        }
     }
     if ($r === 'cache/clear') {
         ok('缓存清理成功');

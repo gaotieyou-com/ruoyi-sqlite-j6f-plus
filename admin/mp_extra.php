@@ -79,6 +79,128 @@ function j6f_random_hex32() {
 
 /* ---------------- 数据库结构升级与菜单 ---------------- */
 
+/* ---------------- 菜单权限与数据归属公共辅助 ---------------- */
+
+function j6f_current_owner() {
+    return (isset($_SESSION['user']['username']) && $_SESSION['user']['username'] !== '')
+        ? (string)$_SESSION['user']['username'] : 'admin';
+}
+
+function j6f_ordinary_perms() {
+    return array(
+        'mp:apilist:index', 'mp:static:index', 'mp:static:build',
+        'mp:images:index', 'mp:images:upload',
+        'mp:feedback:index', 'mp:feedback:edit', 'mp:feedback:delete',
+        'mp:download:index', 'mp:guide:index', 'mp:guide:edit'
+    );
+}
+
+function j6f_ordinary_menu_ids() {
+    return array('200', '202', '203', '204', '206', '207', '210', '211', '20301', '20401', '21101', '20601', '20602');
+}
+
+function j6f_require_module_access($db, $module, $action) {
+    $u = require_auth();
+    if (is_super_admin($db, $u)) return $u;
+    err('当前账号无权限访问系统管理模块（仅允许使用小程序数据相关功能）', 403);
+}
+
+function j6f_ensure_static_owner_table($db) {
+    $db->exec_sql('CREATE TABLE IF NOT EXISTS "mp_static_owner" (
+        "file_key" TEXT PRIMARY KEY,
+        "owner" TEXT NOT NULL DEFAULT "",
+        "create_time" TEXT NOT NULL DEFAULT "",
+        "update_time" TEXT NOT NULL DEFAULT ""
+    )');
+    static $scanned = false;
+    if ($scanned) return;
+    $scanned = true;
+    if (!is_dir(DATA_DIR)) return;
+    $files = glob(DATA_DIR . '/*.json');
+    if (!is_array($files)) return;
+    foreach ($files as $fp) {
+        $key = j6f_static_key(basename($fp, '.json'));
+        if ($key === '' || in_array($key, j6f_static_sys_keys(), true)) continue;
+        if ($db->one('SELECT file_key FROM mp_static_owner WHERE file_key=?', array($key))) continue;
+        $owner = 'admin';
+        $ds = $db->one('SELECT owner FROM mp_dataset WHERE code=? LIMIT 1', array($key));
+        if ($ds && isset($ds['owner']) && (string)$ds['owner'] !== '') $owner = (string)$ds['owner'];
+        $now = now_str();
+        $db->run('INSERT OR IGNORE INTO mp_static_owner (file_key,owner,create_time,update_time) VALUES (?,?,?,?)',
+            array($key, $owner, $now, $now));
+    }
+    $db->run("UPDATE mp_static_owner SET owner='admin' WHERE owner IS NULL OR owner=''");
+}
+
+function j6f_static_file_owner($db, $key) {
+    j6f_ensure_static_owner_table($db);
+    $r = $db->one('SELECT owner FROM mp_static_owner WHERE file_key=?', array((string)$key));
+    return $r && isset($r['owner']) ? (string)$r['owner'] : '';
+}
+
+function j6f_claim_static_file($db, $key, $owner) {
+    $now = now_str();
+    $exist = $db->one('SELECT file_key FROM mp_static_owner WHERE file_key=?', array((string)$key));
+    if ($exist) {
+        $db->run('UPDATE mp_static_owner SET owner=?, update_time=? WHERE file_key=?', array((string)$owner, $now, (string)$key));
+    } else {
+        $db->run('INSERT INTO mp_static_owner (file_key,owner,create_time,update_time) VALUES (?,?,?,?)',
+            array((string)$key, (string)$owner, $now, $now));
+    }
+}
+
+function j6f_assert_static_owner($db, $key) {
+    $owner = j6f_static_file_owner($db, $key);
+    if ($owner === '' || $owner !== j6f_current_owner()) {
+        err('无权访问该静态 JSON 文件（只能访问自己上传或生成的静态 JSON）', 403);
+    }
+}
+
+function j6f_ensure_owner_isolation($db) {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    $now = now_str();
+    /* 按需求补齐 cheshi 普通用户（原库中的 ceshi 也保持为普通用户），密码默认 123456 */
+    if (!$db->one('SELECT id FROM sys_admin WHERE username=?', array('cheshi'))) {
+        $cols = $db->columns('sys_admin');
+        $want = array('username' => 'cheshi', 'realname' => '普通用户', 'password' => hash_pwd('123456'),
+            'roleid' => '2', 'rolename' => '普通用户', 'status' => '1', 'note' => '普通用户',
+            'create_time' => $now, 'update_time' => $now);
+        $fs = array(); $ph = array(); $vals = array();
+        foreach ($want as $k => $v) {
+            if (in_array($k, $cols, true)) { $fs[] = qname($k); $ph[] = '?'; $vals[] = $v; }
+        }
+        if ($fs) {
+            $db->run('INSERT INTO sys_admin (' . implode(',', $fs) . ') VALUES (' . implode(',', $ph) . ')', $vals);
+            $aid = (string)$db->last_id();
+            if (!$db->one('SELECT admin_id FROM sys_admin_role WHERE admin_id=?', array($aid))) {
+                $db->run('INSERT INTO sys_admin_role (admin_id,role_id) VALUES (?,?)', array($aid, '2'));
+            }
+        }
+    }
+    $db->run("UPDATE sys_admin SET roleid='2', rolename='普通用户' WHERE username IN ('cheshi','ceshi') AND (roleid IS NULL OR roleid <> '1')");
+    if (function_exists('j6f_ct_ensure_schema')) j6f_ct_ensure_schema($db);
+    /* 历史无归属数据归到超级管理员名下，防止普通用户看到历史公共资源 */
+    $db->run("UPDATE mp_dataset SET owner='admin' WHERE owner IS NULL OR owner=''");
+    $db->run("UPDATE mp_image SET owner='admin' WHERE owner IS NULL OR owner=''");
+    if ($db->one("SELECT name FROM sqlite_master WHERE type='table' AND name='mp_ct_table'")) {
+        $db->run("UPDATE mp_ct_table SET owner='admin' WHERE owner IS NULL OR owner=''");
+    }
+    $db->run("UPDATE mp_feedback SET owner='admin' WHERE owner IS NULL OR owner=''");
+    j6f_ensure_static_owner_table($db);
+    /* 清理普通角色 2 的多余后台菜单授权，仅保留小程序业务所需菜单 */
+    $allowedIds = j6f_ordinary_menu_ids();
+    $marks = implode(',', array_fill(0, count($allowedIds), '?'));
+    $delParams = array_merge(array('2'), $allowedIds);
+    $db->run('DELETE FROM sys_role_menu WHERE role_id=? AND menu_id NOT IN (' . $marks . ')', $delParams);
+    foreach ($allowedIds as $mid) {
+        if (!$db->one('SELECT menu_id FROM sys_role_menu WHERE role_id=? AND menu_id=?', array('2', $mid))) {
+            $db->run('INSERT INTO sys_role_menu (role_id,menu_id) VALUES (?,?)', array('2', $mid));
+        }
+    }
+}
+
 function j6f_ensure_schema($db) {
     $db->exec_sql('CREATE TABLE IF NOT EXISTS "mp_account_plan" (
         "id" INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,6 +250,7 @@ function j6f_ensure_schema($db) {
             $content, now_str(), $g['id']
         ));
     }
+    j6f_ensure_owner_isolation($db);
 }
 
 function j6f_ensure_feedback_tables($db) {
@@ -302,9 +425,20 @@ function j6f_handle_feedback_public_post($db, $input) {
     }
     $now = now_str();
     $st = (strval($cfg['need_audit']) === '1') ? '0' : '1';
+    /* 归属：登录用户优先归到当前登录账号；也支持显式传入有效后台账号 owner；默认归到 admin */
+    $fbOwner = '';
+    if (!empty($_SESSION['user']['username'])) {
+        $fbOwner = (string)$_SESSION['user']['username'];
+    } else {
+        $wantOwner = trim((string)(isset($input['owner']) ? $input['owner'] : (isset($input['username']) ? $input['username'] : '')));
+        if ($wantOwner !== '' && $db->one('SELECT id FROM sys_admin WHERE username=?', array($wantOwner))) {
+            $fbOwner = $wantOwner;
+        }
+    }
+    if ($fbOwner === '') $fbOwner = 'admin';
     $db->run('INSERT INTO mp_feedback (slug,category,nickname,contact,openid,content,images,reply,reply_by,reply_time,status,ip,owner,create_time,update_time) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         array($cfg['slug'], $category, $nickname, $contact, $openid, $content, json_encode($images, JSON_UNESCAPED_UNICODE),
-            '', '', '', $st, $ip, '', $now, $now));
+            '', '', '', $st, $ip, $fbOwner, $now, $now));
     $nid = intval($db->last_id());
     try { mp_log($db, 'api/feedback', 'POST submit', 0); } catch (Exception $e) {}
     $msg = ($st === '0' && strval($cfg['show_public']) === '1') ? '提交成功，审核通过后将公开展示' : '提交成功，感谢您的反馈！';
@@ -336,14 +470,14 @@ function j6f_handle_feedback_admin_get($r, $db) {
     $kw = trim((string)(isset($_GET['keyword']) ? $_GET['keyword'] : ''));
     $page = max(1, intval(isset($_GET['page']) ? $_GET['page'] : 1));
     $limit = max(1, min(100, intval(isset($_GET['limit']) ? $_GET['limit'] : 10)));
-    $conds = array(); $params = array();
+    $conds = array('owner=?'); $params = array(j6f_current_owner());
     if (in_array($stFilter, array('0', '1', '2'), true)) { $conds[] = 'status=?'; $params[] = $stFilter; }
     if ($kw !== '') {
         $conds[] = '(content LIKE ? OR nickname LIKE ? OR contact LIKE ? OR reply LIKE ? OR category LIKE ?)';
         $like = '%' . $kw . '%';
         array_push($params, $like, $like, $like, $like, $like);
     }
-    $where = $conds ? (' WHERE ' . implode(' AND ', $conds)) : '';
+    $where = ' WHERE ' . implode(' AND ', $conds);
     $cnt = $db->one('SELECT COUNT(*) AS c FROM mp_feedback' . $where, $params);
     $total = $cnt ? intval($cnt['c']) : 0;
     $raw = $db->all('SELECT * FROM mp_feedback' . $where . ' ORDER BY id DESC LIMIT ? OFFSET ?', array_merge($params, array($limit, ($page - 1) * $limit)));
@@ -353,7 +487,7 @@ function j6f_handle_feedback_admin_get($r, $db) {
         $rows[] = $d;
     }
     $stats = array('all' => 0, 'pending' => 0, 'passed' => 0, 'hidden' => 0);
-    $sc = $db->all('SELECT status, COUNT(*) AS c FROM mp_feedback GROUP BY status');
+    $sc = $db->all('SELECT status, COUNT(*) AS c FROM mp_feedback WHERE owner=? GROUP BY status', array(j6f_current_owner()));
     foreach ($sc as $item) {
         $c = intval($item['c']);
         $stats['all'] += $c;
@@ -372,6 +506,7 @@ function j6f_handle_feedback_admin_post($r, $body, $db) {
     if (!is_array($body)) $body = array();
     if ($r === 'mp/feedback/config') {
         require_perm($db, 'mp:feedback:edit');
+        if (!is_super_admin($db, $u)) err('意见反馈栏目全局设置仅超级管理员可修改', 403);
         j6f_assert_plan_write($db, $u, 'active');
         $cfg = j6f_feedback_config($db);
         $title = trim((string)(isset($body['title']) ? $body['title'] : ''));
@@ -401,16 +536,17 @@ function j6f_handle_feedback_admin_post($r, $body, $db) {
         require_perm($db, 'mp:feedback:edit');
         j6f_assert_plan_write($db, $u, 'active');
         $rid = trim((string)(isset($body['id']) ? $body['id'] : ''));
-        if ($rid === '' || !ctype_digit($rid) || !$db->one('SELECT id FROM mp_feedback WHERE id=?', array(intval($rid)))) {
-            err('该条记录不存在');
+        $curOwner = j6f_current_owner();
+        if ($rid === '' || !ctype_digit($rid) || !$db->one('SELECT id FROM mp_feedback WHERE id=? AND owner=?', array(intval($rid), $curOwner))) {
+            err('该条记录不存在或不属于当前账号');
         }
         $reply = j6f_fb_strcut(trim((string)(isset($body['reply']) ? $body['reply'] : '')), 2000);
         $st = trim((string)(isset($body['status']) ? $body['status'] : ($reply !== '' ? '1' : '0')));
         if (!in_array($st, array('0', '1', '2'), true)) $st = '1';
         $now = now_str();
         $uname = isset($_SESSION['user']['username']) ? (string)$_SESSION['user']['username'] : '';
-        $db->run('UPDATE mp_feedback SET reply=?, reply_by=?, reply_time=?, status=?, update_time=? WHERE id=?',
-            array($reply, ($reply !== '' ? $uname : ''), ($reply !== '' ? $now : ''), $st, $now, intval($rid)));
+        $db->run('UPDATE mp_feedback SET reply=?, reply_by=?, reply_time=?, status=?, update_time=? WHERE id=? AND owner=?',
+            array($reply, ($reply !== '' ? $uname : ''), ($reply !== '' ? $now : ''), $st, $now, intval($rid), $curOwner));
         ok('回复与状态已保存');
     }
     if ($r === 'mp/feedback/status' || $r === 'mp/feedback/delete') {
@@ -420,15 +556,16 @@ function j6f_handle_feedback_admin_post($r, $body, $db) {
         $ids = j6f_fb_ids_list($body);
         if (!$ids) err('请先勾选要操作的记录');
         $marks = implode(',', array_fill(0, count($ids), '?'));
+        $curOwner = j6f_current_owner();
         if ($r === 'mp/feedback/delete') {
-            $params = $ids;
-            $db->run('DELETE FROM mp_feedback WHERE id IN (' . $marks . ')', $params);
-            ok('已删除 ' . count($ids) . ' 条记录');
+            $params = array_merge($ids, array($curOwner));
+            $db->run('DELETE FROM mp_feedback WHERE id IN (' . $marks . ') AND owner=?', $params);
+            ok('已删除当前账号名下选中的记录');
         }
         $st = trim((string)(isset($body['status']) ? $body['status'] : '1'));
         if (!in_array($st, array('0', '1', '2'), true)) $st = '1';
-        $params = array_merge(array($st, now_str()), $ids);
-        $db->run('UPDATE mp_feedback SET status=?, update_time=? WHERE id IN (' . $marks . ')', $params);
+        $params = array_merge(array($st, now_str()), $ids, array($curOwner));
+        $db->run('UPDATE mp_feedback SET status=?, update_time=? WHERE id IN (' . $marks . ') AND owner=?', $params);
         ok('已更新 ' . count($ids) . ' 条记录状态');
     }
     return false;
@@ -447,7 +584,8 @@ function j6f_static_key($rawName) {
     return $name;
 }
 
-function j6f_list_static_files($db) {
+function j6f_list_static_files($db, $owner = '') {
+    j6f_ensure_static_owner_table($db);
     $base = j6f_public_base();
     $dsMap = array();
     $dsRows = $db->all('SELECT code, name FROM mp_dataset');
@@ -461,6 +599,8 @@ function j6f_list_static_files($db) {
             if ($key === '' || in_array($key, j6f_static_sys_keys(), true)) continue;
             $fp = DATA_DIR . '/' . $key . '.json';
             if (!is_file($fp)) continue;
+            $fileOwner = j6f_static_file_owner($db, $key);
+            if ($owner !== '' && $fileOwner !== (string)$owner) continue;
             $sz = filesize($fp);
             $isDs = isset($dsMap[$key]);
             $out[] = array(
@@ -480,8 +620,8 @@ function j6f_list_static_files($db) {
     return $out;
 }
 
-function j6f_static_extra_files_md($db) {
-    $files = j6f_list_static_files($db);
+function j6f_static_extra_files_md($db, $owner = '') {
+    $files = j6f_list_static_files($db, $owner);
     $base = j6f_public_base();
     $out = "\n#### 直接上传的静态 JSON 文件（原样返回文件内容，无需登录）\n";
     $has = false;
@@ -503,10 +643,11 @@ function j6f_handle_static_admin_get($db) {
         $key = j6f_static_key($want);
         $fp = DATA_DIR . '/' . $key . '.json';
         if ($key === '' || !is_file($fp)) err('文件不存在或名称不合法', 404);
+        j6f_assert_static_owner($db, $key);
         if (filesize($fp) > 2 * 1024 * 1024) err('文件超过 2MB，请直接下载后查看', 413);
         ok(array('name' => $key . '.json', 'content' => (string)@file_get_contents($fp)));
     }
-    ok(array('rows' => j6f_list_static_files($db), 'my_plan' => j6f_plan_status($db, $_SESSION['user']), 'base_url' => j6f_public_base()));
+    ok(array('rows' => j6f_list_static_files($db, j6f_current_owner()), 'my_plan' => j6f_plan_status($db, $_SESSION['user']), 'base_url' => j6f_public_base()));
     exit;
 }
 
@@ -605,10 +746,16 @@ function j6f_handle_static_admin_post($r, $body, $db) {
             err('请提供 JSON 内容（对象 {} 或数组 []）');
         }
         $fp = DATA_DIR . '/' . $key . '.json';
+        $curOwner = j6f_current_owner();
+        $existOwner = j6f_static_file_owner($db, $key);
+        if (file_exists($fp) && $existOwner !== $curOwner) {
+            err('同名文件属于其他账号，不能覆盖（请换一个文件名）', 403);
+        }
         $owVal = isset($body['overwrite']) ? $body['overwrite'] : false;
         $ow = ($owVal === true || $owVal === 1 || strval($owVal) === '1' || strtolower(strval($owVal)) === 'true');
         if (file_exists($fp) && !$ow) err('同名文件 ' . $key . '.json 已存在，是否覆盖？', 409);
         @file_put_contents($fp, $text, LOCK_EX);
+        j6f_claim_static_file($db, $key, $curOwner);
         $url = j6f_public_base() . '/data/' . $key . '.json';
         ok(array('msg' => '已保存 ' . $key . '.json（公网地址：' . $url . '）', 'name' => $key . '.json', 'url' => $url, 'size' => strlen($text)));
     }
@@ -622,12 +769,14 @@ function j6f_handle_static_admin_post($r, $body, $db) {
         foreach ($rawNames as $x) {
             $k = j6f_static_key($x);
             if ($k === '' || in_array($k, j6f_static_sys_keys(), true)) err('包含不合法或系统保留的文件名：' . strval($x));
+            j6f_assert_static_owner($db, $k);
             $keys[] = $k;
         }
         $n = 0;
         foreach ($keys as $k) {
             $fp = DATA_DIR . '/' . $k . '.json';
             if (is_file($fp) && @unlink($fp)) $n++;
+            $db->run('DELETE FROM mp_static_owner WHERE file_key=?', array($k));
         }
         ok('已删除 ' . $n . ' 个静态 JSON 文件');
     }
@@ -694,7 +843,7 @@ function j6f_sync_orphan_images($db) {
             try {
                 $db->run('INSERT INTO mp_image (name,group_name,path,url,ext,size,owner,create_time) VALUES (?,?,?,?,?,?,?,?)',
                     array(pathinfo($f, PATHINFO_FILENAME), 'default', $rel, j6f_public_base() . '/' . $rel, $ext,
-                          (string)(int)@filesize($full), '', date('Y-m-d H:i:s', @filemtime($full) ?: time())));
+                          (string)(int)@filesize($full), 'admin', date('Y-m-d H:i:s', @filemtime($full) ?: time())));
                 $known[strtolower($rel)] = true;
                 $added++;
             } catch (Exception $e) {
@@ -857,7 +1006,7 @@ function j6f_video_catalog($db) {
         'total' => count($rows), 'rows' => $rows);
 }
 
-function j6f_api_list_root($db) {
+function j6f_api_list_root($db, $owner = '') {
     $base = j6f_public_base();
     j6f_ct_ensure_schema($db);
     $out = array();
@@ -866,7 +1015,10 @@ function j6f_api_list_root($db) {
     $out[] = array('name' => '视频接口（预留）', 'code' => 'video', 'method' => 'GET', 'url' => $base . '/api/video', 'desc' => '预留视频目录与 /api/video/{编码} 详情，未配置时返回空列表');
     $out[] = array('name' => '备案教程', 'code' => 'guide', 'method' => 'GET', 'url' => $base . '/api/guide', 'desc' => '小程序备案教程公开只读接口');
     $out[] = array('name' => '资源总清单', 'code' => 'manifest', 'method' => 'GET', 'url' => $base . '/api/manifest', 'desc' => '接口与静态资源总清单');
-    foreach ($db->all("SELECT * FROM mp_ct_table WHERE status='1' ORDER BY id DESC") as $t) {
+    $ts = ($owner !== '')
+        ? $db->all("SELECT * FROM mp_ct_table WHERE status='1' AND owner=? ORDER BY id DESC", array($owner))
+        : $db->all("SELECT * FROM mp_ct_table WHERE status='1' ORDER BY id DESC");
+    foreach ($ts as $t) {
         $rowsC = $db->one('SELECT COUNT(*) AS c FROM mp_ct_row WHERE table_id=?', array(intval($t['id'])));
         $cnt = $rowsC ? intval($rowsC['c']) : 0;
         $out[] = array(
@@ -999,11 +1151,12 @@ function j6f_normalize_route($r, &$query) {
 
 /* ---------------- 文档、AI 提示词与 api.js 接入包 ---------------- */
 
-function j6f_interface_catalog_md($db) {
+function j6f_interface_catalog_md($db, $owner = '') {
+    if ($owner === '') $owner = j6f_current_owner();
     $base = j6f_public_base();
     j6f_ct_ensure_schema($db);
-    $md = "以下是 127.0.0.1 后台当前已配置的自定义数据表接口与静态资源（固定根域名 `{$base}`）：\n\n";
-    $ts = $db->all("SELECT * FROM mp_ct_table WHERE status='1' ORDER BY id ASC");
+    $md = "以下是 127.0.0.1 后台当前账号已配置的自定义数据表接口与静态资源（固定根域名 `{$base}`）：\n\n";
+    $ts = $db->all("SELECT * FROM mp_ct_table WHERE status='1' AND owner=? ORDER BY id ASC", array($owner));
     if (!count($ts)) {
         $md .= "- 当前暂未配置自定义表格接口（在后台「接口清单生成」上传 Excel 后即可自动生成 `GET {$base}/api/{接口编码}`）。\n\n";
     } else {
@@ -1024,23 +1177,19 @@ function j6f_interface_catalog_md($db) {
     }
     $md .= "### 系统公开接口\n\n- 图片素材列表：`GET {$base}/api/images`\n- 意见反馈：`GET/POST {$base}/api/feedback`\n- 备案教程：`GET {$base}/api/guide`\n- 预留视频：`GET {$base}/api/video`\n\n";
     $md .= "### 静态 JSON 直链（原样返回，无 code 包装）\n\n";
-    $jfiles = glob(DATA_DIR . '/*.json');
+    $ownFiles = j6f_list_static_files($db, $owner);
     $found = 0;
-    if ($jfiles) {
-        foreach ($jfiles as $jf) {
-            if (!is_file($jf)) continue;
-            $bn = basename($jf);
-            if ($bn === 'api_manifest.json' || $bn === 'api_list.json') continue;
-            $nm = preg_replace('/\.json$/i', '', $bn);
-            $md .= "- {$nm}：{$base}/data/{$bn}（api.getJson('{$bn}')）\n";
-            $found++;
-        }
+    foreach ($ownFiles as $f) {
+        $bn = $f['name'];
+        $nm = $f['key'];
+        $md .= "- {$nm}：{$base}/data/{$bn}（api.getJson('{$bn}')）\n";
+        $found++;
     }
-    if (!$found) $md .= "- 暂无已生成的静态 JSON 文件（可在后台「静态 JSON」栏目上传或 Excel 转换）\n";
+    if (!$found) $md .= "- 当前账号暂无已生成的静态 JSON 文件（可在后台「静态 JSON」栏目上传或 Excel 转换）\n";
     return $md . "\n";
 }
 
-function j6f_api_doc_markdown($db) {
+function j6f_api_doc_markdown($db, $owner = '') {
     $base = j6f_public_base();
     $s = "# 127.0.0.1 小程序接口文档\n\n";
     $s .= "- 文档生成时间：" . now_str() . "\n- 前端唯一基础地址 `BASE_URL`：`" . $base . "`\n\n";
@@ -1064,7 +1213,7 @@ function j6f_api_doc_markdown($db) {
         . "```json\n[ { \"序号\": \"1\", \"名称\": \"示例\" } ]\n```\n"
         . "**自定义表格接口与系统公开接口（`/api/{接口编码}`）**：统一返回 `{code,msg,data,meta}` 包装，判断 `Number(res.data.code) === 0`，列表在 `data.rows`（自定义表格字段键为 项目/分类/内容/备注1/备注2/备注3/图片/时间）：\n"
         . "```json\n{ \"code\": 0, \"msg\": \"ok\", \"data\": { \"total\": 1, \"rows\": [] }, \"meta\": { \"time\": \"...\", \"timestamp\": 0 } }\n```\n\n";
-    $s .= "## 5. 系统接口清单\n\n" . j6f_interface_catalog_md($db) . "\n";
+    $s .= "## 5. 系统接口清单\n\n" . j6f_interface_catalog_md($db, $owner) . "\n";
     $s .= "## 6. api.js 快速使用示例\n\n"
         . "```js\nconst api = require('../../utils/api.js');\n"
         . "// 读取静态 JSON（api.getJson 直接返回原始 JSON 内容，不做 code 解包）\n"
@@ -1084,7 +1233,7 @@ function j6f_scope_markdown() {
     return isset($t['scope_markdown']) ? $t['scope_markdown'] : '';
 }
 
-function j6f_prompt_for_tool($db, $tool) {
+function j6f_prompt_for_tool($db, $tool, $owner = '') {
     $t = j6f_templates();
     $allowed = array('common', 'workbuddy', 'doubao', 'qwen');
     if (!in_array($tool, $allowed, true)) $tool = 'common';
@@ -1093,18 +1242,18 @@ function j6f_prompt_for_tool($db, $tool) {
     $addons = isset($t['prompt_addons']) && is_array($t['prompt_addons']) ? $t['prompt_addons'] : array();
     $addon = isset($addons[$tool]) ? (string)$addons[$tool] : (isset($addons['common']) ? (string)$addons['common'] : '');
     $addon = str_replace('{{BASE_URL}}', $baseUrl, $addon);
-    $prompt = str_replace(array('{{BASE_URL}}', '{{INTERFACE_LIST}}'), array($baseUrl, j6f_interface_catalog_md($db)), $base) . "\n" . $addon;
+    $prompt = str_replace(array('{{BASE_URL}}', '{{INTERFACE_LIST}}'), array($baseUrl, j6f_interface_catalog_md($db, $owner)), $base) . "\n" . $addon;
     $prompt .= "\n\n## 六、随附 api.js 完整源码（请原样保存到项目公共目录使用，BASE_URL 固定为 " . $baseUrl . "）\n\n```js\n" . j6f_sdk_js_source() . "\n```\n";
     return $prompt;
 }
 
-function j6f_prompt_all_md($db) {
+function j6f_prompt_all_md($db, $owner = '') {
     $t = j6f_templates();
     $tnames = isset($t['tool_names']) && is_array($t['tool_names']) ? $t['tool_names'] : array();
     $p = "# 小程序 AI 接入提示词合集（固定根域名 " . j6f_public_base() . "）\n\n> 任选一种工具，复制对应章节全文到 WorkBuddy、豆包工作 或 千问办公 执行（提示词已内嵌 api.js 源码与接口清单）。\n";
     foreach (array('workbuddy', 'doubao', 'qwen', 'common') as $k) {
         $title = isset($tnames[$k]) ? $tnames[$k] : $k;
-        $p .= "\n\n---\n\n# " . $title . "\n\n" . j6f_prompt_for_tool($db, $k);
+        $p .= "\n\n---\n\n# " . $title . "\n\n" . j6f_prompt_for_tool($db, $k, $owner);
     }
     return $p;
 }
@@ -1133,17 +1282,18 @@ function j6f_zip_store($files) {
     return $local . $central . $eocd;
 }
 
-function j6f_build_sdk_zip($db) {
+function j6f_build_sdk_zip($db, $owner = '') {
+    if ($owner === '') $owner = j6f_current_owner();
     $t = j6f_templates();
     $tnames = isset($t['tool_names']) && is_array($t['tool_names']) ? $t['tool_names'] : array();
     $p = "# 小程序 AI 接入提示词合集（固定根域名 http://127.0.0.1）\n\n> 任选一种工具，复制对应章节全文到 WorkBuddy、豆包工作 或 千问办公 执行（提示词已内嵌 api.js 源码与接口清单）。\n";
     foreach (array('common', 'workbuddy', 'doubao', 'qwen') as $k) {
         $title = isset($tnames[$k]) ? $tnames[$k] : $k;
-        $p .= "\n\n---\n\n# " . $title . "\n\n" . j6f_prompt_for_tool($db, $k);
+        $p .= "\n\n---\n\n# " . $title . "\n\n" . j6f_prompt_for_tool($db, $k, $owner);
     }
     return j6f_zip_store(array(
         'api.js' => j6f_sdk_js_source(),
-        '接口文档.md' => j6f_api_doc_markdown($db),
+        '接口文档.md' => j6f_api_doc_markdown($db, $owner),
         'AI接入提示词.md' => $p,
         '原型范围说明.md' => j6f_scope_markdown()
     ));
@@ -1194,26 +1344,29 @@ function j6f_handle_admin_get($r, $db) {
     if ($r === 'mp/admin/apidoc') {
         
         $t = j6f_templates();
+        $curOwner = j6f_current_owner();
         $prompts = array(
-            'common' => j6f_prompt_for_tool($db, 'common'),
-            'workbuddy' => j6f_prompt_for_tool($db, 'workbuddy'),
-            'doubao' => j6f_prompt_for_tool($db, 'doubao'),
-            'qwen' => j6f_prompt_for_tool($db, 'qwen')
+            'common' => j6f_prompt_for_tool($db, 'common', $curOwner),
+            'workbuddy' => j6f_prompt_for_tool($db, 'workbuddy', $curOwner),
+            'doubao' => j6f_prompt_for_tool($db, 'doubao', $curOwner),
+            'qwen' => j6f_prompt_for_tool($db, 'qwen', $curOwner)
         );
-        ok(array('base_url' => j6f_public_base(), 'markdown' => j6f_api_doc_markdown($db),
+        ok(array('base_url' => j6f_public_base(), 'markdown' => j6f_api_doc_markdown($db, $curOwner),
             'prompt' => $prompts['common'], 'prompts' => $prompts,
             'tool_names' => isset($t['tool_names']) ? $t['tool_names'] : array(), 'scope' => j6f_scope_markdown()));
     }
     if ($r === 'mp/doc/download') {
+        if (function_exists('j6f_sg_guard_download_or_err')) { j6f_sg_guard_download_or_err($db); } else { err('开源页脚品牌保护模块未加载，请恢复 admin/support_guard.php 后使用下载功能（或联系作者获取去署名授权）', 403); }
         $type = j6f_q('type', 'md');
-        if ($type === 'zip') j6f_send_download(j6f_build_sdk_zip($db), 'application/zip', 'j6f-api-kit.zip');
+        $curOwner = j6f_current_owner();
+        if ($type === 'zip') j6f_send_download(j6f_build_sdk_zip($db, $curOwner), 'application/zip', 'j6f-api-kit.zip');
         if ($type === 'js') j6f_send_download(j6f_sdk_js_source(), 'application/javascript; charset=utf-8', 'api.js');
         if ($type === 'prompt') {
             $tool = j6f_q('tool', 'common');
             if (!in_array($tool, array('common', 'workbuddy', 'doubao', 'qwen'), true)) $tool = 'common';
-            j6f_send_download(j6f_prompt_for_tool($db, $tool), 'text/markdown; charset=utf-8', 'j6f-ai-prompt-' . $tool . '.md');
+            j6f_send_download(j6f_prompt_for_tool($db, $tool, $curOwner), 'text/markdown; charset=utf-8', 'j6f-ai-prompt-' . $tool . '.md');
         }
-        j6f_send_download(j6f_api_doc_markdown($db), 'text/markdown; charset=utf-8', 'j6f-api-docs.md');
+        j6f_send_download(j6f_api_doc_markdown($db, $curOwner), 'text/markdown; charset=utf-8', 'j6f-api-docs.md');
     }
     return false;
 }
